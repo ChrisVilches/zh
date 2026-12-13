@@ -1,0 +1,15 @@
+node_modules/
+dist/
+
+# Downloaded dictionary (npm run fetch-cedict) and the LLM response cache
+server/data/
+
+# Local env / secrets
+.env
+.env.*
+
+# Logs and editor/OS files
+*.log
+.DS_Store
+.vscode/
+.idea/

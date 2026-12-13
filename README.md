@@ -1,0 +1,39 @@
+# 查 chá — Chinese study prompt
+
+Type anything (a word, a character, a sentence, English, a grammar pattern, or a free question) and get a study entry for it.
+
+```sh
+npm run setup        # install deps + download CC-CEDICT into server/data/
+export DEEPSEEK_API_KEY=...    # or ZH_API_KEY for another OpenAI-compatible provider
+npm run dev          # server on :8787, web on http://localhost:5173
+```
+
+Env (server): `ZH_BASE_URL` (default `https://api.deepseek.com`; any OpenAI-compatible endpoint), `ZH_MODEL` (default `deepseek-chat`), `ZH_API_KEY` (falls back to `DEEPSEEK_API_KEY`), `PORT`.
+
+## How it works
+
+1. **Classify.** `POST /api/query {q, kind?}`. A single Han character is classified as `hanzi`, and a word found in CC-CEDICT as `word`, with no LLM call. Anything else is classified by the LLM into one of
+   `word | hanzi | zh_text | en_text | grammar | question` (`server/src/schemas.ts`).
+   Passing `kind` forces the struct type and skips classification. Navigation uses this: clicking a word always opens a `word`/`hanzi` entry, ↗ on a sentence opens `zh_text`, and so on.
+2. **Base struct.** The LLM fills the kind's base schema. It runs in JSON mode with the JSON Schema in the prompt, the output is validated with zod, and validation errors are sent back for up to 3 attempts. Local data is attached alongside it and is also given to the LLM as context. This local data needs no LLM: CC-CEDICT entries, per-character readings (pinyin-pro), and jieba tokens with POS tags.
+3. **Sections ("pimping").** Each kind has extra sections (synonyms, examples, collocations, usage, character breakdown, pronunciation, related words, paraphrases, grammar in depth, …). The UI loads one when you open it with `POST /api/section`. ☆ pins a section so it loads automatically for every entry of that kind.
+4. **Caching.** Every LLM result is stored in `server/data/cache.sqlite`, and the client also caches in memory. The URL holds `?q=&k=`, so browser back/forward walk the navigation stack instantly. Bump `CACHE_VERSION` in `server/src/index.ts` after changing prompts or schemas.
+
+## Reading help everywhere
+
+All Chinese text on the page, including LLM output, goes through `<T>` (`web/src/components/Zh.tsx`):
+- Words are split by the browser's ICU segmenter (`Intl.Segmenter`). Pinyin comes from pinyin-pro over the whole run, so polyphones are read in context.
+- **pinyin on hover** shows a tooltip with pinyin and the CC-CEDICT gloss. **pīnyīn** shows ruby above every character. **off** hides both.
+- Click a word to open it. Select any text to get a popover: Look up / Word / Sentence / EN→ZH / Ask.
+- Press `/` to focus the prompt.
+
+## Adding a section
+
+1. Add a schema and an instruction to `SECTIONS[kind]` in `server/src/schemas.ts`.
+2. Add a renderer in `web/src/entries/sectionViews.tsx` and a `<Section>` line in that kind's entry in `web/src/entries/entries.tsx`.
+
+## TODO
+- Audio pronunciation (see the TODO in `web/src/components/Zh.tsx`).
+- Example-sentence pinyin is computed with pinyin-pro and can occasionally misread polyphones. Headwords use the LLM/dictionary reading.
+
+Dictionary data: [CC-CEDICT](https://cc-cedict.org/) (CC BY-SA 4.0).

@@ -1,0 +1,149 @@
+import { memo, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
+import { pinyin } from "pinyin-pro";
+import { fetchGloss, type Gloss } from "../api.ts";
+import { openWord } from "../nav.ts";
+import { useSettings } from "../settings.ts";
+
+// <T> renders any text; runs of Chinese characters become interactive words:
+//   - hover: tooltip with pinyin + CC-CEDICT gloss (or ruby pinyin above every character)
+//   - click: navigate to that word's entry
+// Word boundaries come from the browser's ICU segmenter, pinyin from pinyin-pro over the
+// whole run so polyphones (行, 长, 重...) get context-aware readings.
+// TODO(audio): add a speak button to the tooltip once pronunciation audio is engineered
+// (speechSynthesis quality varies a lot per OS; consider a TTS endpoint on the server).
+
+const HAN_RUN = /(\p{Script=Han}+)/u;
+const HAN = /\p{Script=Han}/u;
+const segmenter = new Intl.Segmenter("zh", { granularity: "word" });
+
+interface Word {
+  text: string;
+  pinyin: string[]; // one per character
+}
+
+function analyse(run: string): Word[] {
+  const py = pinyin(run, { type: "array" });
+  const out: Word[] = [];
+  let i = 0;
+  for (const { segment } of segmenter.segment(run)) {
+    const len = [...segment].length;
+    out.push({ text: segment, pinyin: py.slice(i, i + len) });
+    i += len;
+  }
+  return out;
+}
+
+export const T = memo(function T({ children, className }: { children: string; className?: string }) {
+  const parts = useMemo(() => (children ?? "").split(HAN_RUN), [children]);
+  return (
+    <span className={className}>
+      {parts.map((part, i) => (i % 2 === 1 ? <HanRun key={i} run={part} /> : part))}
+    </span>
+  );
+});
+
+function HanRun({ run }: { run: string }) {
+  const words = useMemo(() => analyse(run), [run]);
+  const { pinyin: mode } = useSettings();
+  return (
+    <>
+      {words.map((w, i) => (
+        <span
+          key={i}
+          className="zh-word"
+          onMouseEnter={(e) => mode === "hover" && showTip(w, e.currentTarget)}
+          onMouseLeave={hideTip}
+          onClick={(e) => {
+            if (window.getSelection()?.toString()) return; // user is selecting text
+            e.stopPropagation();
+            hideTip();
+            openWord(w.text);
+          }}
+        >
+          {mode === "always"
+            ? [...w.text].map((c, j) => (
+                <ruby key={j}>
+                  {c}
+                  <rt>{w.pinyin[j]}</rt>
+                </ruby>
+              ))
+            : w.text}
+        </span>
+      ))}
+    </>
+  );
+}
+
+/** Large headword with pinyin always shown above it, regardless of the global mode. */
+export function Ruby({ text, reading, className }: { text: string; reading?: string; className?: string }) {
+  const py = useMemo(() => {
+    // Prefer the authoritative reading (from the LLM/dictionary) when it lines up with the characters.
+    const given = reading?.trim().split(/\s+/);
+    const auto = pinyin(text, { type: "array" });
+    return given && given.length === [...text].length ? given : auto;
+  }, [text, reading]);
+  return (
+    <span className={className}>
+      {[...text].map((c, i) => (
+        <ruby key={i} onClick={() => HAN.test(c) && openWord(c)} className={HAN.test(c) ? "zh-char" : undefined}>
+          {c}
+          <rt>{HAN.test(c) ? py[i] : ""}</rt>
+        </ruby>
+      ))}
+    </span>
+  );
+}
+
+// --- tooltip store ---
+
+interface Tip {
+  word: Word;
+  rect: DOMRect;
+}
+
+let tip: Tip | null = null;
+let hideTimer: number | undefined;
+const tipListeners = new Set<() => void>();
+const setTip = (t: Tip | null) => {
+  tip = t;
+  tipListeners.forEach((l) => l());
+};
+
+function showTip(word: Word, el: HTMLElement) {
+  clearTimeout(hideTimer);
+  setTip({ word, rect: el.getBoundingClientRect() });
+}
+
+function hideTip() {
+  clearTimeout(hideTimer);
+  hideTimer = window.setTimeout(() => setTip(null), 80);
+}
+
+window.addEventListener("scroll", () => setTip(null), { passive: true });
+
+export function Tooltip() {
+  const t = useSyncExternalStore(
+    (l) => (tipListeners.add(l), () => tipListeners.delete(l)),
+    () => tip,
+  );
+  const [gloss, setGloss] = useState<Gloss | null>(null);
+  useEffect(() => {
+    setGloss(null);
+    if (!t) return;
+    let alive = true;
+    fetchGloss(t.word.text).then((g) => alive && setGloss(g));
+    return () => {
+      alive = false;
+    };
+  }, [t?.word.text]);
+  if (!t) return null;
+  const { rect, word } = t;
+  const style = { left: Math.max(8, rect.left + rect.width / 2), top: rect.top - 8 };
+  let body: ReactNode = gloss?.gloss ?? (gloss ? <em>not in dictionary — click to look up</em> : "…");
+  return (
+    <div className="tooltip" style={style}>
+      <div className="tooltip-py">{word.pinyin.join(" ")}</div>
+      <div className="tooltip-gloss">{body}</div>
+    </div>
+  );
+}

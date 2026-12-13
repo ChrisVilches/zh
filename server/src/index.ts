@@ -1,0 +1,95 @@
+import express, { type NextFunction, type Request, type Response } from "express";
+import { pinyin } from "pinyin-pro";
+import { cached } from "./cache.ts";
+import { hasWord, loadCedict, shortGloss } from "./cedict.ts";
+import { generate, LlmError } from "./llm.ts";
+import { isAllHan, isHan, tokenize, wordLocal } from "./nlp.ts";
+import { basePrompt, classifyPrompt, sectionPrompt } from "./prompts.ts";
+import type { z } from "zod";
+import { BASES, Classification, KINDS, SECTIONS, type Entry, type Kind, type Local } from "./schemas.ts";
+
+// Bump to invalidate cached LLM output after changing prompts or schemas.
+const CACHE_VERSION = "v1";
+const PORT = Number(process.env.PORT ?? 8787);
+
+const t0 = Date.now();
+const n = loadCedict();
+console.log(`[cedict] ${n} entries loaded in ${Date.now() - t0}ms`);
+
+async function classify(q: string): Promise<{ kind: Kind; query: string }> {
+  // Cheap deterministic cases first; only ambiguous input goes to the LLM.
+  if (isAllHan(q) && [...q].length === 1) return { kind: "hanzi", query: q };
+  if (isAllHan(q) && hasWord(q)) return { kind: "word", query: q };
+  return cached(`${CACHE_VERSION}|classify|${q}`, () => generate(Classification, classifyPrompt(q)));
+}
+
+function computeLocal(kind: Kind, query: string): Local {
+  switch (kind) {
+    case "word":
+    case "hanzi":
+      return { word: wordLocal(query) };
+    case "zh_text":
+      return { tokens: tokenize(query) };
+    default:
+      return isHan(query) && [...query].length <= 8 ? { word: wordLocal(query) } : {};
+  }
+}
+
+async function getEntry(kind: Kind, query: string, refresh = false): Promise<Entry> {
+  const local = computeLocal(kind, query);
+  const base = await cached(
+    `${CACHE_VERSION}|base|${kind}|${query}`,
+    () => generate(BASES[kind], basePrompt(kind, query, local)),
+    refresh,
+  );
+  return { kind, query, local, base } as Entry;
+}
+
+const app = express();
+app.use(express.json());
+
+const isKind = (k: unknown): k is Kind => typeof k === "string" && (KINDS as readonly string[]).includes(k);
+
+app.post("/api/query", async (req, res) => {
+  const q = String(req.body?.q ?? "").trim();
+  if (!q) return res.status(400).json({ error: "Empty query" });
+  if (q.length > 2000) return res.status(400).json({ error: "Query too long" });
+  const forced = req.body?.kind;
+  // A forced kind (from navigation or the kind picker) skips classification entirely,
+  // so clicking a word inside an entry always opens a word entry.
+  const { kind, query } = isKind(forced) ? { kind: forced, query: q } : await classify(q);
+  res.json(await getEntry(kind, query, Boolean(req.body?.refresh)));
+});
+
+app.post("/api/section", async (req, res) => {
+  const { kind, query, section, refresh } = req.body ?? {};
+  if (!isKind(kind) || typeof query !== "string") return res.status(400).json({ error: "Bad request" });
+  const defs: Record<string, { schema: z.ZodType; instruction: string }> = SECTIONS[kind];
+  const def = defs[section];
+  if (!def) return res.status(400).json({ error: `Unknown section ${kind}/${section}` });
+  const entry = await getEntry(kind, query);
+  const data = await cached(
+    `${CACHE_VERSION}|section|${kind}|${section}|${query}`,
+    () => generate(def.schema, sectionPrompt(kind, query, def.instruction, entry.base)),
+    Boolean(refresh),
+  );
+  res.json(data);
+});
+
+// Hover tooltips: dictionary-only, no LLM, so it can be called for any word on screen.
+app.get("/api/gloss", (req, res) => {
+  const w = String(req.query.w ?? "").slice(0, 32);
+  res.json({ word: w, pinyin: pinyin(w), gloss: shortGloss(w) });
+});
+
+app.get("/api/tokenize", (req, res) => {
+  res.json(tokenize(String(req.query.text ?? "").slice(0, 2000)));
+});
+
+app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+  console.error(err);
+  const message = err instanceof LlmError ? err.message : err instanceof Error ? err.message : "Server error";
+  res.status(500).json({ error: message });
+});
+
+app.listen(PORT, () => console.log(`[server] http://localhost:${PORT}`));

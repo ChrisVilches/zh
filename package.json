@@ -1,0 +1,15 @@
+{
+  "name": "zh",
+  "private": true,
+  "workspaces": [
+    "server",
+    "web"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n server,web -c red,blue \"npm run dev -w server\" \"npm run dev -w web\"",
+    "setup": "npm install && npm run fetch-cedict -w server"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0"
+  }
+}

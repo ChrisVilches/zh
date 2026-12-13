@@ -1,0 +1,79 @@
+import OpenAI from "openai";
+import { z } from "zod";
+
+// Any OpenAI-compatible endpoint works; defaults target DeepSeek.
+const client = new OpenAI({
+  apiKey: process.env.ZH_API_KEY ?? process.env.DEEPSEEK_API_KEY,
+  baseURL: process.env.ZH_BASE_URL ?? "https://api.deepseek.com",
+});
+
+const MODEL = process.env.ZH_MODEL ?? "deepseek-chat";
+const MAX_ATTEMPTS = 3;
+
+const SYSTEM = `You are an expert teacher of Mandarin Chinese building entries for a learner's study dictionary.
+The learner is an English speaker studying Mandarin.
+
+Rules:
+- Use simplified characters and standard Mainland Putonghua unless asked otherwise.
+- Pinyin always uses tone marks (nǐ hǎo), never tone numbers.
+- Example sentences must be natural, idiomatic, and something a native speaker would actually say. Keep them short.
+- Monolingual (Chinese) explanations should be simple, using common vocabulary, like a learner's dictionary.
+- Be accurate. If something is uncertain (e.g. etymology), say so rather than inventing it.
+- Dictionary data provided as context comes from CC-CEDICT; prefer it for readings, but correct obvious gaps.
+- Always reply with a single JSON object that conforms exactly to the JSON Schema given in the request.`;
+
+export class LlmError extends Error {}
+
+type Message = OpenAI.Chat.Completions.ChatCompletionMessageParam;
+
+/**
+ * JSON mode only guarantees syntactically valid JSON, not schema conformance, so the
+ * schema goes in the prompt and the result is validated with zod. On failure the
+ * validation error is fed back for a corrected attempt.
+ */
+export async function generate<S extends z.ZodType>(schema: S, prompt: string): Promise<z.infer<S>> {
+  const jsonSchema = JSON.stringify(z.toJSONSchema(schema));
+  const messages: Message[] = [
+    { role: "system", content: SYSTEM },
+    { role: "user", content: `${prompt}\n\nRespond with JSON matching this JSON Schema:\n${jsonSchema}` },
+  ];
+
+  let lastError = "";
+  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+    const completion = await client.chat.completions.create({
+      model: MODEL,
+      messages,
+      response_format: { type: "json_object" },
+      max_tokens: 8000,
+    });
+    const choice = completion.choices[0];
+    const content = choice?.message.content ?? "";
+    if (choice?.finish_reason === "length") {
+      lastError = "The response was cut off (max_tokens).";
+      continue;
+    }
+    if (!content.trim()) {
+      // DeepSeek's JSON mode occasionally returns empty content; just retry.
+      lastError = "The model returned an empty response.";
+      continue;
+    }
+
+    let json: unknown;
+    try {
+      json = JSON.parse(content);
+    } catch {
+      lastError = "The model returned invalid JSON.";
+      messages.push({ role: "assistant", content }, { role: "user", content: "That was not valid JSON. Reply again with only the JSON object." });
+      continue;
+    }
+    const parsed = schema.safeParse(json);
+    if (parsed.success) return parsed.data;
+
+    lastError = `The model's output did not match the schema: ${z.prettifyError(parsed.error)}`;
+    messages.push(
+      { role: "assistant", content },
+      { role: "user", content: `Your JSON did not match the schema:\n${z.prettifyError(parsed.error)}\nReply again with the corrected JSON object.` },
+    );
+  }
+  throw new LlmError(lastError);
+}
