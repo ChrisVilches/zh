@@ -7,6 +7,9 @@
   --accent: #b8321f; /* vermilion seal */
   --accent-soft: #f3ddd5;
   --hover: #f0e7d8;
+  /* Floating surfaces (tooltip, selection popover) and the active segment of toggles. */
+  --pop-bg: #1f1a17; --pop-fg: #fffdf8; --pop-border: transparent;
+  --active-bg: #1f1a17; --active-fg: #fffdf8;
   --n: #2b6cb0; --v: #c0392b; --a: #2f855a; --d: #8e44ad; --q: #b7791f; --r: #2c7a7b;
   --u: #718096; --p: #d35400; --c: #5a67d8; --i: #97266d; --e: #4a5568;
   --t1: #2b6cb0; --t2: #2f855a; --t3: #b7791f; --t4: #c0392b; --t5: #718096;
@@ -19,6 +22,8 @@
   :root {
     --bg: #171412; --paper: #211d1a; --ink: #ece4d8; --muted: #a3978b; --line: #3a332d;
     --accent: #e0644d; --accent-soft: #3d241e; --hover: #2c2622;
+    --pop-bg: #36302b; --pop-fg: #ece4d8; --pop-border: #4a423b;
+    --active-bg: #4a3029; --active-fg: #f3c9bf;
     --n: #63b3ed; --v: #fc8181; --a: #68d391; --d: #d6bcfa; --q: #f6c560; --r: #4fd1c5;
     --u: #a0aec0; --p: #f6ad55; --c: #a3bffa; --i: #f687b3; --e: #cbd5e0;
     --t1: #63b3ed; --t2: #68d391; --t3: #f6c560; --t4: #fc8181; --t5: #a0aec0;
@@ -50,7 +55,7 @@ h4 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: v
 .search select { border: 0; border-left: 1px solid var(--line); background: none; color: var(--muted); padding: 0 10px; font: inherit; }
 .pinyin-mode { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; flex: none; }
 .pinyin-mode button, .seg-toggle button { border: 0; background: none; padding: 6px 10px; font-size: 12.5px; color: var(--muted); }
-.pinyin-mode button.active, .seg-toggle button.active { background: var(--ink); color: var(--paper); }
+.pinyin-mode button.active, .seg-toggle button.active { background: var(--active-bg); color: var(--active-fg); }
 
 .main { max-width: 920px; margin: 0 auto; padding: 24px 20px 120px; }
 
@@ -199,7 +204,7 @@ ruby rt::before { content: attr(data-py); }
 
 .tooltip {
   position: fixed; z-index: 50; transform: translate(-50%, -100%); pointer-events: none;
-  background: var(--ink); color: var(--paper); border-radius: 8px; padding: 6px 10px; max-width: 320px;
+  background: var(--pop-bg); color: var(--pop-fg); border: 1px solid var(--pop-border); border-radius: 8px; padding: 6px 10px; max-width: 320px;
   box-shadow: 0 6px 20px rgb(0 0 0 / .2); font-size: 13px; line-height: 1.4;
 }
 .tooltip-py { font-size: 16px; font-weight: 600; }
@@ -207,10 +212,10 @@ ruby rt::before { content: attr(data-py); }
 
 .sel-pop {
   position: fixed; z-index: 60; transform: translate(-50%, calc(-100% - 8px)); display: flex;
-  background: var(--ink); border-radius: 8px; overflow: hidden; box-shadow: 0 6px 20px rgb(0 0 0 / .25);
+  background: var(--pop-bg); border: 1px solid var(--pop-border); border-radius: 8px; overflow: hidden; box-shadow: 0 6px 20px rgb(0 0 0 / .25);
 }
-.sel-pop button { border: 0; background: none; color: var(--paper); padding: 6px 10px; font-size: 12.5px; }
-.sel-pop button:hover { background: var(--accent); }
+.sel-pop button { border: 0; background: none; color: var(--pop-fg); padding: 6px 10px; font-size: 12.5px; }
+.sel-pop button:hover { background: var(--accent); color: #fff; }
 
 .spinner { display: flex; align-items: center; gap: 10px; color: var(--muted); padding: 16px 0; }
 .spinner-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--accent); animation: pulse 1s infinite ease-in-out; display: inline-block; }
