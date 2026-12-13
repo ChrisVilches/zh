@@ -58,7 +58,19 @@ function TopBar() {
           placeholder="Type anything: 学习, 行, 我把作业写完了, “to procrastinate”, 把字句, difference between 的/地/得…"
           autoFocus
         />
-        <select value={kind} onChange={(e) => setKind(e.target.value as Kind | "")} title="Force how the query is interpreted">
+        <select
+          value={kind}
+          onChange={(e) => {
+            const next = e.target.value as Kind | "";
+            // Re-show the current entry as the picked type right away, unless the user has
+            // started typing a new query (then the choice applies when they press Enter).
+            if (next && value.trim() === route.q) {
+              navigate(route.q, next);
+              setKind("");
+            } else setKind(next);
+          }}
+          title="Force how the query is interpreted"
+        >
           <option value="">Auto</option>
           {Object.entries(KIND_LABELS).map(([k, label]) => (
             <option key={k} value={k}>{label}</option>
@@ -107,11 +119,9 @@ function EntryView({ q, kind }: { q: string; kind?: Kind }) {
     <article className={`entry entry-${entry.kind}`}>
       <div className="kind-bar">
         <span className="muted small">Showing as</span>
-        {(Object.keys(KIND_LABELS) as Kind[]).map((k) => (
-          <button key={k} className={`kind-chip ${k === entry.kind ? "active" : ""}`} onClick={() => k !== entry.kind && navigate(entry.query, k)}>
-            {KIND_LABELS[k]}
-          </button>
-        ))}
+        <span className="kind-chip active" title="To show it as something else, pick a type in the selector next to the search box">
+          {KIND_LABELS[entry.kind]}
+        </span>
         <button className="icon-btn" title="Regenerate this entry" onClick={() => setNonce((n) => n + 1)}>↻</button>
       </div>
       {renderEntry(entry)}
