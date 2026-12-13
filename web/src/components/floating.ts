@@ -23,15 +23,30 @@ function place(anchor: DOMRect, el: HTMLElement) {
   return { left: Math.round(left), top: Math.round(top) };
 }
 
+// The pointer behind the latest press ("mouse", "touch" or "pen"). Floating UI opened by
+// touch docks to the bottom of the screen instead of next to its anchor: there's no cursor
+// to sit beside, and the browser's own selection menu (copy, share...) appears right next to
+// the selection, covering anything we float there. Deciding per interaction rather than per
+// device keeps the cursor-side popups for a mouse even on touchscreen laptops.
+let lastPointer = "mouse";
+document.addEventListener("pointerdown", (e) => (lastPointer = e.pointerType), true);
+
+export const pressedByTouch = () => lastPointer !== "mouse";
+
+/** Bottom sheet placement for docked floating UI, clear of the home indicator. */
+export const DOCKED = "fixed inset-x-0 bottom-0 rounded-t-xl border-t pb-[max(12px,env(safe-area-inset-bottom))] shadow-[0_-6px_20px_rgb(0_0_0/.15)]";
+
 /**
  * Keeps a fixed-position element inside the viewport. Measures after every render, so
- * it re-places itself when its content (and therefore size) changes.
+ * it re-places itself when its content (and therefore size) changes. Docked elements are
+ * positioned by CSS (DOCKED), so they're left alone.
  */
-export function useFloating<T extends HTMLElement>(anchor: DOMRect | null) {
+export function useFloating<T extends HTMLElement>(anchor: DOMRect | null, docked = false) {
   const ref = useRef<T>(null);
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
 
   useLayoutEffect(() => {
+    if (docked) return;
     if (!anchor || !ref.current) {
       if (pos) setPos(null);
       return;
@@ -41,6 +56,6 @@ export function useFloating<T extends HTMLElement>(anchor: DOMRect | null) {
   });
 
   // Render hidden at the origin for the first measurement to avoid a flash in the wrong spot.
-  const style: CSSProperties = pos ? { left: pos.left, top: pos.top } : { left: 0, top: 0, visibility: "hidden" };
+  const style: CSSProperties = docked ? {} : pos ? { left: pos.left, top: pos.top } : { left: 0, top: 0, visibility: "hidden" };
   return { ref, style };
 }

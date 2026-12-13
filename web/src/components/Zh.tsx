@@ -1,7 +1,7 @@
 import { memo, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import { pinyin } from "pinyin-pro";
 import { fetchGloss, fetchSegments, peekSegments, type Gloss } from "../api.ts";
-import { useFloating } from "./floating.ts";
+import { DOCKED, pressedByTouch, useFloating } from "./floating.ts";
 import { openWord } from "../nav.ts";
 import { useSettings } from "../settings.ts";
 
@@ -106,7 +106,7 @@ function HanRun({ run }: { run: string }) {
           onClick={(e) => {
             if (window.getSelection()?.toString()) return; // user is selecting text
             e.stopPropagation();
-            if (lastPointer === "mouse") {
+            if (!pressedByTouch()) {
               setTip(null);
               openWord(w.text);
             } else {
@@ -162,7 +162,7 @@ export function Ruby({ text, reading, className }: { text: string; reading?: str
 interface Tip {
   word: Word;
   rect: DOMRect;
-  pinned?: boolean; // opened by a tap: stays until dismissed, and is interactive
+  pinned?: boolean; // opened by a tap: docked at the bottom, stays until dismissed, interactive
 }
 
 let tip: Tip | null = null;
@@ -185,18 +185,19 @@ function hideTip() {
 
 window.addEventListener("scroll", () => setTip(null), { passive: true });
 
-// The pointer behind the next click ("mouse", "touch" or "pen"), so a tap can pin the
-// tooltip instead of navigating. Pressing anywhere outside a pinned tooltip (or a word,
-// which handles its own click) dismisses it.
-let lastPointer = "mouse";
+// Pressing anywhere outside a pinned tooltip (or a word, which handles its own click)
+// dismisses it.
 document.addEventListener(
   "pointerdown",
   (e) => {
-    lastPointer = e.pointerType;
     if (tip?.pinned && !(e.target as HTMLElement).closest("[data-tip], [data-word]")) setTip(null);
   },
   true,
 );
+// Selecting text brings up the selection bar in the same docked spot; make way for it.
+document.addEventListener("selectionchange", () => {
+  if (tip?.pinned && window.getSelection()?.toString()) setTip(null);
+});
 
 export function Tooltip() {
   const t = useSyncExternalStore(
@@ -213,27 +214,25 @@ export function Tooltip() {
       alive = false;
     };
   }, [t?.word.text]);
-  const { ref, style } = useFloating<HTMLDivElement>(t?.rect ?? null);
+  const { ref, style } = useFloating<HTMLDivElement>(t?.rect ?? null, t?.pinned);
   if (!t) return null;
   const { word, pinned } = t;
   const missing = pinned ? "not in dictionary" : "not in dictionary — click to look up";
   const body: ReactNode = gloss?.gloss ?? (gloss ? <em>{missing}</em> : "…");
+  const place = pinned
+    ? `${DOCKED} px-4 pt-3 text-[15px]/[1.45]`
+    : "pointer-events-none fixed max-w-[min(320px,calc(100vw-16px))] rounded-lg border px-2.5 py-1.5 text-[13px]/[1.4] shadow-[0_6px_20px_rgb(0_0_0/.2)]";
   return (
-    <div
-      data-tip
-      className={`fixed z-50 max-w-[min(320px,calc(100vw-16px))] rounded-lg border border-pop-border bg-pop px-2.5 py-1.5 text-[13px]/[1.4] text-pop-fg shadow-[0_6px_20px_rgb(0_0_0/.2)] ${pinned ? "" : "pointer-events-none"}`}
-      ref={ref}
-      style={style}
-    >
-      <div className="text-base font-semibold">
-        {/* A tap leaves no hover highlight on the word, so name it here. */}
-        {pinned && <span className="mr-2 font-zh text-xl font-normal">{word.text}</span>}
+    <div data-tip className={`z-50 border-pop-border bg-pop text-pop-fg ${place}`} ref={ref} style={style}>
+      <div className={pinned ? "text-lg font-semibold" : "text-base font-semibold"}>
+        {/* The sheet sits away from the word and a tap leaves no hover highlight, so name it here. */}
+        {pinned && <span className="mr-2 font-zh text-2xl font-normal">{word.text}</span>}
         {word.pinyin.join(" ")}
       </div>
       <div className="opacity-85">{body}</div>
       {pinned && (
         <button
-          className="mt-1.5 rounded-md bg-accent px-2.5 py-1 text-xs font-medium text-white"
+          className="mt-3 w-full rounded-lg bg-accent py-2.5 text-sm font-medium text-white"
           onClick={() => {
             setTip(null);
             openWord(word.text);

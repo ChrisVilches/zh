@@ -1,14 +1,18 @@
 import { useEffect, useState } from "react";
 import { navigate } from "../nav.ts";
 import type { Kind } from "../types.ts";
-import { useFloating } from "./floating.ts";
+import { DOCKED, pressedByTouch, useFloating } from "./floating.ts";
 
-const btn = "px-2.5 py-1.5 text-xs text-pop-fg transition-colors hover:bg-accent hover:text-white";
+const btn = "text-pop-fg transition-colors hover:bg-accent hover:text-white";
 
-/** Select any text on the page to send it to the prompt, optionally forcing the kind. */
+/**
+ * Select any text on the page to send it to the prompt, optionally forcing the kind.
+ * Floats over the selection for a mouse; docks to the bottom for touch, where the browser's
+ * own selection menu takes the space next to the selection (see floating.ts).
+ */
 export function SelectionPopover() {
-  const [sel, setSel] = useState<{ text: string; rect: DOMRect } | null>(null);
-  const { ref, style } = useFloating<HTMLDivElement>(sel?.rect ?? null);
+  const [sel, setSel] = useState<{ text: string; rect: DOMRect; docked: boolean } | null>(null);
+  const { ref, style } = useFloating<HTMLDivElement>(sel?.rect ?? null, sel?.docked);
 
   useEffect(() => {
     // Driven by selectionchange so touch selections (long-press, drag handles) count too.
@@ -22,7 +26,7 @@ export function SelectionPopover() {
       const s = window.getSelection();
       const text = s?.toString().trim() ?? "";
       if (!s || !text || text.length > 500) return setSel(null);
-      setSel({ text, rect: s.getRangeAt(0).getBoundingClientRect() });
+      setSel({ text, rect: s.getRangeAt(0).getBoundingClientRect(), docked: pressedByTouch() });
     };
     const onChange = () => {
       clearTimeout(timer);
@@ -56,19 +60,24 @@ export function SelectionPopover() {
     window.getSelection()?.removeAllRanges();
     setSel(null);
   };
+  const place = sel.docked
+    ? `${DOCKED} px-2 pt-2`
+    : "fixed max-w-[calc(100vw-16px)] flex-wrap rounded-lg border shadow-[0_6px_20px_rgb(0_0_0/.25)]";
+  const size = sel.docked ? "flex-1 rounded-lg py-3 text-sm" : "px-2.5 py-1.5 text-xs";
+  const b = `${btn} ${size}`;
   return (
     <div
       data-sel-pop
-      className="fixed z-60 flex max-w-[calc(100vw-16px)] flex-wrap overflow-hidden rounded-lg border border-pop-border bg-pop shadow-[0_6px_20px_rgb(0_0_0/.25)]"
+      className={`z-60 flex overflow-hidden border-pop-border bg-pop ${place}`}
       ref={ref}
       style={style}
       onMouseDown={(e) => e.preventDefault()}
     >
-      <button className={btn} onClick={() => go()}>Look up</button>
-      <button className={btn} onClick={() => go("word")}>Word</button>
-      <button className={btn} onClick={() => go("zh_text")}>Sentence</button>
-      <button className={btn} onClick={() => go("en_text")}>EN→ZH</button>
-      <button className={btn} onClick={() => go("question")}>Ask</button>
+      <button className={b} onClick={() => go()}>Look up</button>
+      <button className={b} onClick={() => go("word")}>Word</button>
+      <button className={b} onClick={() => go("zh_text")}>Sentence</button>
+      <button className={b} onClick={() => go("en_text")}>EN→ZH</button>
+      <button className={b} onClick={() => go("question")}>Ask</button>
     </div>
   );
 }
