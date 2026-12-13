@@ -24,8 +24,13 @@ function TopBar() {
   const route = useRoute();
   const settings = useSettings();
   const [value, setValue] = useState(route.q);
+  // Type chosen for a *new* query (one that differs from the entry being shown).
   const [kind, setKind] = useState<Kind | "">("");
   const input = useRef<HTMLInputElement>(null);
+  // While the box still holds the shown query, the selector mirrors that entry's type and
+  // changing it re-shows the entry; once the text is edited it's a choice for the next search.
+  const editingShown = route.q !== "" && value.trim() === route.q;
+  const selectValue = editingShown ? (route.kind ?? "") : kind;
 
   useEffect(() => setValue(route.q), [route.q]);
   useEffect(() => {
@@ -59,15 +64,11 @@ function TopBar() {
           autoFocus
         />
         <select
-          value={kind}
+          value={selectValue}
           onChange={(e) => {
             const next = e.target.value as Kind | "";
-            // Re-show the current entry as the picked type right away, unless the user has
-            // started typing a new query (then the choice applies when they press Enter).
-            if (next && value.trim() === route.q) {
-              navigate(route.q, next);
-              setKind("");
-            } else setKind(next);
+            if (editingShown) navigate(route.q, next || undefined);
+            else setKind(next);
           }}
           title="Force how the query is interpreted"
         >
