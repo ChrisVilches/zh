@@ -53,8 +53,9 @@ function TopBar() {
       >
         中
       </button>
+      {/* Phones: prompt and type selector on separate rows, so the prompt gets the full width. */}
       <form
-        className="order-3 flex basis-full overflow-hidden rounded-xl border border-line bg-paper shadow-xs transition-shadow focus-within:border-accent focus-within:ring-3 focus-within:ring-accent-soft sm:order-none sm:flex-1 sm:basis-auto"
+        className="order-3 flex basis-full flex-col overflow-hidden rounded-xl border border-line bg-paper shadow-xs transition-shadow focus-within:border-accent focus-within:ring-3 focus-within:ring-accent-soft sm:order-none sm:flex-1 sm:basis-auto sm:flex-row"
         onSubmit={(e) => {
           e.preventDefault();
           if (value.trim()) navigate(value, kind || undefined);
@@ -62,16 +63,34 @@ function TopBar() {
           input.current?.blur();
         }}
       >
-        <input
-          ref={input}
-          value={value}
-          onChange={(e) => setValue(e.target.value)}
-          placeholder="Type anything: 学习, 行, 我把作业写完了, “to procrastinate”, 把字句, difference between 的/地/得…"
-          autoFocus
-          // Without this, mobile keyboards offer "Next" (to the type selector) instead of submitting.
-          enterKeyHint="search"
-          className="min-w-0 flex-1 bg-transparent px-3.5 py-2.5 text-[17px] text-ink outline-none placeholder:text-muted/70"
-        />
+        <div className="flex min-w-0 flex-1">
+          <input
+            ref={input}
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+            placeholder="Type anything: 学习, 行, 我把作业写完了, “to procrastinate”, 把字句, difference between 的/地/得…"
+            autoFocus
+            // Without this, mobile keyboards offer "Next" (to the type selector) instead of submitting.
+            enterKeyHint="search"
+            className="min-w-0 flex-1 bg-transparent px-3.5 py-2.5 text-[17px] text-ink outline-none placeholder:text-muted/70"
+          />
+          {value && (
+            <button
+              type="button"
+              title="Clear"
+              aria-label="Clear"
+              className="flex-none px-3 text-muted transition-colors hover:text-ink"
+              onClick={() => {
+                setValue("");
+                input.current?.focus();
+              }}
+            >
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" fill="none" />
+              </svg>
+            </button>
+          )}
+        </div>
         <select
           value={selectValue}
           onChange={(e) => {
@@ -80,7 +99,7 @@ function TopBar() {
             else setKind(next);
           }}
           title="Force how the query is interpreted"
-          className="border-l border-line bg-transparent px-2.5 text-muted outline-none"
+          className="border-t border-line bg-transparent px-2.5 py-2 text-muted outline-none sm:border-t-0 sm:border-l sm:py-0"
         >
           <option value="">Auto</option>
           {Object.entries(KIND_LABELS).map(([k, label]) => (
