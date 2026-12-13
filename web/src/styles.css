@@ -15,11 +15,11 @@
   --color-accent-soft: #f3ddd5;
   --color-hover: #f0e7d8;
   /* Floating surfaces (tooltip, selection popover) and the active segment of toggles. */
-  --color-pop: #1f1a17;
-  --color-pop-fg: #fffdf8;
-  --color-pop-border: transparent;
-  --color-active: #1f1a17;
-  --color-active-fg: #fffdf8;
+  --color-pop: #fffdf8;
+  --color-pop-fg: #1f1a17;
+  --color-pop-border: #e4dacb;
+  --color-active: #f3ddd5;
+  --color-active-fg: #9a2a19;
   /* Text on colored tags (part of speech, Japanese relation). */
   --color-on-tag: #fff;
 
