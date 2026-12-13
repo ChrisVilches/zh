@@ -41,6 +41,13 @@ export const DOCKED = "fixed inset-x-0 bottom-0 rounded-t-xl border-t pb-[max(12
  * Touch to Search panel from the bottom edge for every touch selection, and a page can
  * only prevent that by making text unselectable (user-select: none).
  */
+// KNOWN ISSUE(native-ui): docked placement is a best guess, not a guarantee. On touch the
+// browser draws its own UI over the page (selection menu, Touch to Search, toolbars...),
+// and none of it is exposed to the page: we can't detect it, measure it, or reliably know
+// where it will appear, and it differs per browser, OS, version and user setting. The
+// edges chosen here dodge what current mobile Chrome does; other browsers or future
+// versions may still cover the docked UI, e.g. a selection near the top can put the
+// selection menu over the top bar. Revisit if browsers expose this (or users report it).
 export const DOCKED_TOP = "fixed inset-x-0 top-0 rounded-b-xl border-b pt-[max(8px,env(safe-area-inset-top))] shadow-[0_6px_20px_rgb(0_0_0/.15)]";
 
 /**
