@@ -15,8 +15,14 @@ export function Pos({ pos }: { pos: string }) {
   return <span className={`pos pos-${POS_CLASS[pos] ?? "x"}`}>{pos}</span>;
 }
 
+// LLM-filled labels (register, level…) are sometimes a whole sentence; those wrap like text
+// instead of stretching a single-line pill across the layout.
+const LONG_BADGE = 28;
+const badgeClass = (children: ReactNode, extra = "") =>
+  `badge ${extra} ${typeof children === "string" && children.length > LONG_BADGE ? "long" : ""}`;
+
 export function Badge({ children }: { children: ReactNode }) {
-  return <span className="badge">{children}</span>;
+  return <span className={badgeClass(children)}>{children}</span>;
 }
 
 export function WordChip({ w }: { w: { word: string; pinyin: string; gloss_en: string } }) {
@@ -38,7 +44,7 @@ export function Example({ zh, en, note, tag }: { zh: string; en: string; note?: 
         <button className="icon-btn" title="Analyse this sentence" onClick={() => navigate(zh, "zh_text")}>
           ↗
         </button>
-        {tag && <span className="badge subtle">{tag}</span>}
+        {tag && <span className={badgeClass(tag, "subtle")}>{tag}</span>}
       </div>
       <div className="example-en">{en}</div>
       {note && <div className="example-note">{note}</div>}
