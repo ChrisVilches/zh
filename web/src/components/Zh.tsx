@@ -8,8 +8,7 @@ import { useSettings } from "../settings.ts";
 // <T> renders any text; runs of Chinese characters become interactive words:
 //   - hover: tooltip with pinyin + CC-CEDICT gloss (or ruby pinyin above every character)
 //   - click: navigate to that word's entry
-//   - tap (touch has no hover): pin the tooltip with a "Look up" button; tapping the
-//     same word again also opens it
+//   - tap (touch has no hover): pin the tooltip with a "Look up" button that opens it
 // Word boundaries come from the browser's ICU segmenter, pinyin from pinyin-pro over the
 // whole run so polyphones (行, 长, 重...) get context-aware readings.
 // TODO(audio): entry headwords/sentences have a SpeakButton (server TTS); consider adding
@@ -60,7 +59,7 @@ function HanRun({ run }: { run: string }) {
           onClick={(e) => {
             if (window.getSelection()?.toString()) return; // user is selecting text
             e.stopPropagation();
-            if (lastPointer === "mouse" || (tip?.pinned && tip.word.text === w.text)) {
+            if (lastPointer === "mouse") {
               setTip(null);
               openWord(w.text);
             } else {
