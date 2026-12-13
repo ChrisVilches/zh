@@ -266,3 +266,14 @@ ruby rt::before { content: attr(data-py); }
   .entry-head { flex-direction: column; align-items: flex-start; gap: 10px; }
   .row { flex-direction: column; gap: 4px; }
 }
+
+/* ---- pronunciation audio ---- */
+.speak-btn {
+  display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; vertical-align: middle;
+  border: 1px solid var(--line); background: var(--paper); color: var(--accent); padding: 0; flex: none;
+}
+.speak-btn:hover { border-color: var(--accent); background: var(--accent-soft); }
+.speak-btn.playing { background: var(--accent); border-color: var(--accent); color: #fff; }
+.speak-btn.error { color: var(--muted); }
+.speak-waves { animation: speak-pulse .9s infinite ease-in-out; }
+@keyframes speak-pulse { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }

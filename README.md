@@ -10,6 +10,8 @@ npm run dev          # server on :8787, web on http://localhost:5173
 
 Env (server): `ZH_BASE_URL` (default `https://api.deepseek.com`; any OpenAI-compatible endpoint), `ZH_MODEL` (default `deepseek-chat`), `ZH_API_KEY` (falls back to `DEEPSEEK_API_KEY`), `PORT`.
 
+Text-to-speech (optional): `SONIOX_API_KEY` enables the 🔊 buttons on the main word, character or sentence of an entry (Soniox `tts-rt-v2`, MP3). `ZH_TTS_VOICE` sets the voice (default `Meilin`; other Chinese-named voices are `Wei`, `Haoran` and `Zihan`, and any Soniox voice works). `ZH_TTS_SPEED` sets the speed (0.7–1.3, default 1). Audio is cached in `server/data/tts/`, so each text is synthesized once. `npm run clear-cache` does not touch it; delete that folder to regenerate.
+
 ## How it works
 
 1. **Classify.** `POST /api/query {q, kind?}`. A single Han character is classified as `hanzi`, and a word found in CC-CEDICT as `word`, with no LLM call. Anything else is classified by the LLM into one of
@@ -43,7 +45,7 @@ Each row is tagged `lang="zh-Hans"`, `"zh-Hant"` or `"ja"` with matching Noto fo
 2. Add a renderer in `web/src/entries/sectionViews.tsx` and a `<Section>` line in that kind's entry in `web/src/entries/entries.tsx`.
 
 ## TODO
-- Audio pronunciation (see the TODO in `web/src/components/Zh.tsx`).
+- Pronunciation audio for examples and other text (only entry headwords/sentences have it so far; see the TODO in `web/src/components/Zh.tsx`).
 - Example-sentence pinyin is computed with pinyin-pro and can occasionally misread polyphones. Headwords use the LLM/dictionary reading.
 
 Dictionary data: [CC-CEDICT](https://cc-cedict.org/) (CC BY-SA 4.0), [KANJIDIC2](https://www.edrdg.org/wiki/index.php/KANJIDIC_Project) (EDRDG, CC BY-SA 4.0), kyūjitai→shinjitai table from [kyujitai](https://github.com/hakatashi/kyujitai.js) (MIT).

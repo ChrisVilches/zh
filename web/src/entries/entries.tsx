@@ -3,6 +3,7 @@ import { navigate, openWord } from "../nav.ts";
 import type { CharLocal, DictEntry, EntryOf, Sections, Token } from "../types.ts";
 import { Badge, Card, Example, Markdown, Pos, Section, WordChip } from "../components/ui.tsx";
 import { JapaneseCard, ScriptLine } from "../components/Scripts.tsx";
+import { SpeakButton } from "../components/SpeakButton.tsx";
 import { Ruby, T } from "../components/Zh.tsx";
 import * as V from "./sectionViews.tsx";
 
@@ -18,7 +19,7 @@ export function WordEntry({ entry }: { entry: EntryOf<"word"> }) {
       <header className="entry-head">
         <Ruby className="headword" text={b.headword} reading={b.pinyin} />
         <div className="head-meta">
-          <div className="head-pinyin">{b.pinyin}</div>
+          <div className="head-pinyin">{b.pinyin} <SpeakButton text={b.headword} /></div>
           {local.scripts ? <ScriptLine rows={local.scripts} /> : b.traditional !== b.headword && <div className="muted">Traditional <T>{b.traditional}</T></div>}
           <div className="head-gloss">{b.gloss_en}</div>
           <div className="badges">
@@ -97,7 +98,7 @@ export function HanziEntry({ entry }: { entry: EntryOf<"hanzi"> }) {
       <header className="entry-head">
         <div className="hanzi-hero">{b.char}</div>
         <div className="head-meta">
-          <div className="head-pinyin">{b.readings.map((r) => r.pinyin).join(" · ")}</div>
+          <div className="head-pinyin">{b.readings.map((r) => r.pinyin).join(" · ")} <SpeakButton text={b.char} /></div>
           {local.scripts ? <ScriptLine rows={local.scripts} /> : b.traditional !== b.char && <div className="muted">Traditional <T>{b.traditional}</T></div>}
           <div className="head-gloss">{b.gloss_en}</div>
           <div className="badges">
@@ -153,7 +154,7 @@ export function ZhTextEntry({ entry }: { entry: EntryOf<"zh_text"> }) {
   return (
     <>
       <header className="entry-head column">
-        <div className="sentence-big"><T>{b.text}</T></div>
+        <div className="sentence-big"><T>{b.text}</T> <SpeakButton text={b.text} /></div>
         <div className="head-gloss">{b.translation}</div>
         <div className="muted">Literally: {b.literal}</div>
         <div className="badges"><Badge>{b.register}</Badge></div>

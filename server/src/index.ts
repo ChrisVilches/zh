@@ -6,6 +6,7 @@ import { z } from "zod";
 import { hasWord, loadCedict, lookup, shortGloss } from "./cedict.ts";
 import { loadKanjidic, scriptRow } from "./japanese.ts";
 import { generate, LlmError } from "./llm.ts";
+import { speech, ttsEnabled, TtsUnavailableError } from "./tts.ts";
 import { isAllHan, isHan, tokenize, wordLocal } from "./nlp.ts";
 import { basePrompt, classifyPrompt, sectionPrompt } from "./prompts.ts";
 import { BASES, Classification, KINDS, SECTIONS, type Bases, type Entry, type Kind, type Local, type ScriptRow } from "./schemas.ts";
@@ -117,6 +118,20 @@ app.get("/api/gloss", (req, res) => {
   res.json({ word: w, pinyin: pinyin(w), gloss: shortGloss(w) });
 });
 
+// Pronunciation audio (MP3). GET so the browser can play it straight from the URL.
+app.get("/api/tts", async (req, res) => {
+  const text = String(req.query.text ?? "").trim();
+  if (!text || !isHan(text)) return res.status(400).json({ error: "Text must contain Chinese characters" });
+  if (text.length > 500) return res.status(400).json({ error: "Text too long" });
+  try {
+    const audio = await speech(text);
+    res.set({ "Content-Type": "audio/mpeg", "Cache-Control": "public, max-age=31536000, immutable" }).send(audio);
+  } catch (err) {
+    if (err instanceof TtsUnavailableError) return res.status(503).json({ error: err.message });
+    throw err;
+  }
+});
+
 app.get("/api/tokenize", (req, res) => {
   res.json(tokenize(String(req.query.text ?? "").slice(0, 2000)));
 });
@@ -127,4 +142,4 @@ app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
   res.status(500).json({ error: message });
 });
 
-app.listen(PORT, () => console.log(`[server] http://localhost:${PORT}`));
+app.listen(PORT, () => console.log(`[server] http://localhost:${PORT}${ttsEnabled() ? "" : " (TTS off: SONIOX_API_KEY not set)"}`));

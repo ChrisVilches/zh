@@ -10,8 +10,8 @@ import { useSettings } from "../settings.ts";
 //   - click: navigate to that word's entry
 // Word boundaries come from the browser's ICU segmenter, pinyin from pinyin-pro over the
 // whole run so polyphones (行, 长, 重...) get context-aware readings.
-// TODO(audio): add a speak button to the tooltip once pronunciation audio is engineered
-// (speechSynthesis quality varies a lot per OS; consider a TTS endpoint on the server).
+// TODO(audio): entry headwords/sentences have a SpeakButton (server TTS); consider adding
+// one to this tooltip too (it is pointer-events: none today, so it would need a hover delay).
 
 const HAN_RUN = /(\p{Script=Han}+)/u;
 const HAN = /\p{Script=Han}/u;

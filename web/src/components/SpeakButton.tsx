@@ -1,0 +1,68 @@
+import { useEffect, useState } from "react";
+
+// Plays server-generated pronunciation audio (/api/tts). One clip at a time: starting a new
+// one stops whatever is playing.
+
+let current: { audio: HTMLAudioElement; stop: () => void } | null = null;
+
+type State = "idle" | "loading" | "playing" | "error";
+
+export function SpeakButton({ text, className = "" }: { text: string; className?: string }) {
+  const [state, setState] = useState<State>("idle");
+  const [error, setError] = useState("");
+
+  // Stop playback if the entry changes or the button unmounts mid-clip.
+  useEffect(() => () => current?.stop(), [text]);
+
+  const play = async () => {
+    if (state === "playing" || state === "loading") return current?.stop();
+    current?.stop();
+    const audio = new Audio(`/api/tts?text=${encodeURIComponent(text)}`);
+    const stop = () => {
+      audio.pause();
+      if (current?.audio === audio) current = null;
+      setState("idle");
+    };
+    current = { audio, stop };
+    audio.onplaying = () => setState("playing");
+    audio.onended = stop;
+    audio.onerror = async () => {
+      if (current?.audio === audio) current = null;
+      // The <audio> element hides the server's message; fetch it for the tooltip.
+      const res = await fetch(audio.src).catch(() => null);
+      const body = res && !res.ok ? await res.json().catch(() => null) : null;
+      setError(body?.error ?? "Couldn't play audio");
+      setState("error");
+    };
+    setState("loading");
+    audio.play().catch(() => {
+      /* failures are reported through onerror */
+    });
+  };
+
+  const title =
+    state === "error" ? error : state === "playing" ? "Stop" : state === "loading" ? "Loading…" : "Play pronunciation";
+  return (
+    <button className={`speak-btn ${state} ${className}`} onClick={play} title={title} aria-label={title}>
+      {state === "loading" ? (
+        <span className="spinner-dot small" />
+      ) : (
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+          <path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" />
+          {state === "error" ? (
+            <path d="M16 9l5 6M21 9l-5 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" fill="none" />
+          ) : (
+            <path
+              d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              fill="none"
+              className={state === "playing" ? "speak-waves" : ""}
+            />
+          )}
+        </svg>
+      )}
+    </button>
+  );
+}
