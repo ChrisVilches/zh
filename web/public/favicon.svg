@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- zh's icon: the 中 seal of the top bar, in the vermilion accent of
+       src/styles.css. -->
+  <rect width="64" height="64" rx="10" fill="#b8321f"/>
+  <text x="32" y="46" font-size="40" font-weight="900" text-anchor="middle" fill="#fff" font-family="Noto Serif SC,Noto Serif CJK SC,Songti SC,serif">中</text>
+</svg>

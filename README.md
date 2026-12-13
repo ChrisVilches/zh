@@ -39,6 +39,19 @@ Word and character entries show the simplified, traditional and Japanese (shinji
 
 Each row is tagged `lang="zh-Hans"`, `"zh-Hant"` or `"ja"` with matching Noto fonts, so the glyph differences between regions actually show.
 
+## Installing it as an app
+
+Reached over HTTPS (or on localhost), it can be installed from a phone's browser: "Add to Home screen" or "Install app" in its menu (Chrome, Edge), or Share → "Add to Home Screen" (Safari). It then opens from its 中 icon as an app, without the browser's bars. Over plain HTTP on another host, the browser installs a link that opens in the browser instead. There is no service worker, so it needs the server to be reachable, as it does anyway for every lookup.
+
+It is `web/public/manifest.webmanifest` (`display: standalone`), fetched with the browser's credentials so that it passes a reverse proxy's basic auth. The status bar takes the top bar's color for the theme (`theme-color` in `web/index.html`). The icons are `web/public/favicon.svg`, and for the ones a phone cuts to its own shape (`maskable`, and Safari's) `web/icons/maskable.svg`, the same with its background to the edges and the 中 inside the circle that is always kept. The PNGs need a Noto Serif CJK SC font installed. To make them again after changing the SVGs, from `web/`:
+
+```sh
+rsvg-convert -w 192 -h 192 public/favicon.svg -o public/icon-192.png
+rsvg-convert -w 512 -h 512 public/favicon.svg -o public/icon-512.png
+rsvg-convert -w 512 -h 512 icons/maskable.svg -o public/icon-maskable-512.png
+rsvg-convert -w 180 -h 180 icons/maskable.svg -o public/apple-touch-icon.png
+```
+
 ## Adding a section
 
 1. Add a schema and an instruction to `SECTIONS[kind]` in `server/src/schemas.ts`.

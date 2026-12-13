@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- public/favicon.svg as a maskable icon: its background fills the whole
+       square, and the 中 is shrunk into the middle, inside the circle a phone
+       may cut the icon down to. Made into PNGs as said in README.md,
+       "Installing it as an app". -->
+  <rect width="64" height="64" fill="#b8321f"/>
+  <text x="32" y="43" font-size="32" font-weight="900" text-anchor="middle" fill="#fff" font-family="Noto Serif SC,Noto Serif CJK SC,Songti SC,serif">中</text>
+</svg>
