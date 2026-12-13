@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { cx, Dot } from "./ui.tsx";
 
 // Plays server-generated pronunciation audio (/api/tts). One clip at a time: starting a new
 // one stops whatever is playing.
@@ -43,9 +44,20 @@ export function SpeakButton({ text, className = "" }: { text: string; className?
   const title =
     state === "error" ? error : state === "playing" ? "Stop" : state === "loading" ? "Loading…" : "Play pronunciation";
   return (
-    <button className={`speak-btn ${state} ${className}`} onClick={play} title={title} aria-label={title}>
+    <button
+      className={cx(
+        "inline-grid size-8 flex-none place-items-center rounded-full border p-0 align-middle transition-colors",
+        state === "playing"
+          ? "border-accent bg-accent text-paper"
+          : cx("border-line bg-paper hover:border-accent hover:bg-accent-soft", state === "error" ? "text-muted" : "text-accent"),
+        className,
+      )}
+      onClick={play}
+      title={title}
+      aria-label={title}
+    >
       {state === "loading" ? (
-        <span className="spinner-dot small" />
+        <Dot small />
       ) : (
         <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
           <path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" />
@@ -58,7 +70,7 @@ export function SpeakButton({ text, className = "" }: { text: string; className?
               strokeWidth="2"
               strokeLinecap="round"
               fill="none"
-              className={state === "playing" ? "speak-waves" : ""}
+              className={state === "playing" ? "animate-speak" : ""}
             />
           )}
         </svg>

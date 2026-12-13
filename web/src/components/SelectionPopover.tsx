@@ -3,6 +3,8 @@ import { navigate } from "../nav.ts";
 import type { Kind } from "../types.ts";
 import { useFloating } from "./floating.ts";
 
+const btn = "px-2.5 py-1.5 text-xs text-pop-fg transition-colors hover:bg-accent hover:text-white";
+
 /** Select any text on the page to send it to the prompt, optionally forcing the kind. */
 export function SelectionPopover() {
   const [sel, setSel] = useState<{ text: string; rect: DOMRect } | null>(null);
@@ -10,7 +12,7 @@ export function SelectionPopover() {
 
   useEffect(() => {
     const onUp = (e: MouseEvent) => {
-      if ((e.target as HTMLElement).closest(".sel-pop, input, select, textarea")) return;
+      if ((e.target as HTMLElement).closest("[data-sel-pop], input, select, textarea")) return;
       // Let the browser finish updating the selection first.
       setTimeout(() => {
         const s = window.getSelection();
@@ -35,12 +37,18 @@ export function SelectionPopover() {
     setSel(null);
   };
   return (
-    <div className="sel-pop" ref={ref} style={style} onMouseDown={(e) => e.preventDefault()}>
-      <button onClick={() => go()}>Look up</button>
-      <button onClick={() => go("word")}>Word</button>
-      <button onClick={() => go("zh_text")}>Sentence</button>
-      <button onClick={() => go("en_text")}>EN→ZH</button>
-      <button onClick={() => go("question")}>Ask</button>
+    <div
+      data-sel-pop
+      className="fixed z-60 flex max-w-[calc(100vw-16px)] flex-wrap overflow-hidden rounded-lg border border-pop-border bg-pop shadow-[0_6px_20px_rgb(0_0_0/.25)]"
+      ref={ref}
+      style={style}
+      onMouseDown={(e) => e.preventDefault()}
+    >
+      <button className={btn} onClick={() => go()}>Look up</button>
+      <button className={btn} onClick={() => go("word")}>Word</button>
+      <button className={btn} onClick={() => go("zh_text")}>Sentence</button>
+      <button className={btn} onClick={() => go("en_text")}>EN→ZH</button>
+      <button className={btn} onClick={() => go("question")}>Ask</button>
     </div>
   );
 }

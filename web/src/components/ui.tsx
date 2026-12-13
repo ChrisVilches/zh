@@ -5,6 +5,24 @@ import { toggleAutoSection, useSettings } from "../settings.ts";
 import type { Kind } from "../types.ts";
 import { T } from "./Zh.tsx";
 
+/** Joins the truthy class names. */
+export const cx = (...classes: (string | false | null | undefined)[]) => classes.filter(Boolean).join(" ");
+
+/** Dashed rule between consecutive siblings that carry this same class list. */
+export const sep = "[&+&]:border-t [&+&]:border-dashed [&+&]:border-line";
+
+/** Bordered, clickable tile shared by character tiles, word chips and word cards. */
+export const tileBase =
+  "inline-flex flex-col rounded-lg border border-line bg-canvas px-2.5 py-1.5 transition-colors hover:border-accent hover:bg-paper";
+export const tile = `${tileBase} text-left`;
+export const tilePy = "text-[13px] text-accent";
+export const tileGl = "text-xs text-muted";
+
+// Literal class names (not built from strings) so Tailwind's scanner sees them.
+const POS_BG: Record<string, string> = {
+  n: "bg-pos-n", v: "bg-pos-v", a: "bg-pos-a", d: "bg-pos-d", q: "bg-pos-q", r: "bg-pos-r",
+  u: "bg-pos-u", p: "bg-pos-p", c: "bg-pos-c", i: "bg-pos-i", e: "bg-pos-e",
+};
 const POS_CLASS: Record<string, string> = {
   noun: "n", "proper noun": "n", pronoun: "r", verb: "v", adjective: "a", adverb: "d",
   "measure word": "q", numeral: "q", particle: "u", preposition: "p", conjunction: "c",
@@ -12,25 +30,107 @@ const POS_CLASS: Record<string, string> = {
 };
 
 export function Pos({ pos }: { pos: string }) {
-  return <span className={`pos pos-${POS_CLASS[pos] ?? "x"}`}>{pos}</span>;
+  return (
+    <span className={cx("rounded px-1.5 text-[11px] font-medium whitespace-nowrap text-on-tag", POS_BG[POS_CLASS[pos] ?? "e"])}>
+      {pos}
+    </span>
+  );
 }
 
 // LLM-filled labels (register, level…) are sometimes a whole sentence; those wrap like text
 // instead of stretching a single-line pill across the layout.
 const LONG_BADGE = 28;
-const badgeClass = (children: ReactNode, extra = "") =>
-  `badge ${extra} ${typeof children === "string" && children.length > LONG_BADGE ? "long" : ""}`;
+const badgeClass = (children: ReactNode, size = "text-xs") =>
+  cx(
+    "bg-hover text-muted",
+    size,
+    typeof children === "string" && children.length > LONG_BADGE
+      ? "max-w-full rounded-lg px-2.5 py-0.5 leading-[1.45]"
+      : "rounded-full px-2 py-px whitespace-nowrap",
+  );
 
 export function Badge({ children }: { children: ReactNode }) {
   return <span className={badgeClass(children)}>{children}</span>;
 }
 
+export function Badges({ children }: { children: ReactNode }) {
+  return <div className="mt-2 flex flex-wrap items-center gap-1.5">{children}</div>;
+}
+
+/** Small uppercase heading inside cards and sections. */
+export function SubHead({ children }: { children: ReactNode }) {
+  return <h4 className="mt-3.5 mb-1.5 text-[13px] font-semibold tracking-[.06em] text-muted uppercase">{children}</h4>;
+}
+
+export function IconButton({
+  title,
+  onClick,
+  active,
+  children,
+}: {
+  title: string;
+  onClick: () => void;
+  active?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      className={cx(
+        "rounded px-1.5 py-0.5 font-sans text-sm leading-normal transition-colors hover:bg-hover hover:text-accent",
+        active ? "text-pos-q" : "text-muted",
+      )}
+      title={title}
+      onClick={onClick}
+    >
+      {children}
+    </button>
+  );
+}
+
+/** Rounded suggestion button (home samples, history, follow-up questions). */
+export function Pill({ children, subtle, onClick }: { children: ReactNode; subtle?: boolean; onClick: () => void }) {
+  return (
+    <button
+      className={cx(
+        "rounded-full border border-line bg-paper font-zh-sans transition-colors hover:border-accent hover:text-accent",
+        subtle ? "px-3 py-0.5 text-[13px]" : "px-3.5 py-1.5 shadow-xs",
+      )}
+      onClick={onClick}
+    >
+      {children}
+    </button>
+  );
+}
+
+/** Grammar formula, e.g. "S + 把 + O + V + complement". */
+export function Formula({ children, big }: { children: ReactNode; big?: boolean }) {
+  return (
+    <div
+      className={cx(
+        "my-1 flex flex-wrap items-center gap-1.5 rounded border-l-3 border-accent bg-accent-soft px-3 py-1.5 font-zh-sans",
+        big && "text-xl",
+      )}
+    >
+      {children}
+    </div>
+  );
+}
+
+/** One block in a list of patterns / readings / mistakes, separated by dashed rules. */
+export function Block({ children }: { children: ReactNode }) {
+  return <div className={cx("py-2", sep)}>{children}</div>;
+}
+
+export function Chips({ children }: { children: ReactNode }) {
+  return <div className="my-1.5 flex flex-wrap gap-2">{children}</div>;
+}
+
 export function WordChip({ w }: { w: { word: string; pinyin: string; gloss_en: string } }) {
   return (
-    <button className="word-chip" onClick={() => openWord(w.word)}>
-      <span className="zh">{w.word}</span>
-      <span className="py">{w.pinyin}</span>
-      <span className="gl">{w.gloss_en}</span>
+    <button className={tile} onClick={() => openWord(w.word)}>
+      <span className="font-zh text-xl">{w.word}</span>
+      <span className={tilePy}>{w.pinyin}</span>
+      <span className={cx(tileGl, "max-w-56")}>{w.gloss_en}</span>
     </button>
   );
 }
@@ -38,31 +138,61 @@ export function WordChip({ w }: { w: { word: string; pinyin: string; gloss_en: s
 /** An example sentence. The ↗ button opens the whole sentence as a zh_text entry. */
 export function Example({ zh, en, note, tag }: { zh: string; en: string; note?: string; tag?: string }) {
   return (
-    <div className="example">
-      <div className="example-zh">
+    <div className={cx("py-1.5", sep)}>
+      <div className="flex flex-wrap items-center gap-0.5 font-zh text-[19px]/[1.7]">
         <T>{zh}</T>
-        <button className="icon-btn" title="Analyse this sentence" onClick={() => navigate(zh, "zh_text")}>
+        <IconButton title="Analyse this sentence" onClick={() => navigate(zh, "zh_text")}>
           ↗
-        </button>
-        {tag && <span className={badgeClass(tag, "subtle")}>{tag}</span>}
+        </IconButton>
+        {tag && <span className={cx(badgeClass(tag, "text-[11px]"), "ml-1.5 font-sans")}>{tag}</span>}
       </div>
-      <div className="example-en">{en}</div>
-      {note && <div className="example-note">{note}</div>}
+      <div className="text-muted">{en}</div>
+      {note && <div className="text-[13px] text-muted italic">{note}</div>}
     </div>
   );
 }
 
 export function Card({ title, children, aside }: { title?: ReactNode; children: ReactNode; aside?: ReactNode }) {
   return (
-    <section className="card">
+    <section className="mb-3.5 rounded-xl border border-line bg-paper px-5 py-4 shadow-xs">
       {(title || aside) && (
-        <header className="card-head">
-          <h3>{title}</h3>
+        <header className="mb-2 flex items-center justify-between gap-3">
+          <h3 className="text-[13px] font-semibold tracking-[.06em] text-muted uppercase">{title}</h3>
           {aside}
         </header>
       )}
       {children}
     </section>
+  );
+}
+
+/** Segmented control: one button per option, the current one filled. */
+export function Toggle<V extends string>({
+  options,
+  value,
+  onChange,
+  title,
+}: {
+  options: [V, ReactNode][];
+  value: V;
+  onChange: (v: V) => void;
+  title?: string;
+}) {
+  return (
+    <div className="flex flex-none overflow-hidden rounded-lg border border-line bg-paper" title={title}>
+      {options.map(([v, label]) => (
+        <button
+          key={v}
+          className={cx(
+            "px-2.5 py-1.5 text-xs transition-colors",
+            v === value ? "bg-active text-active-fg" : "text-muted hover:bg-hover hover:text-ink",
+          )}
+          onClick={() => onChange(v)}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
   );
 }
 
@@ -72,13 +202,17 @@ export function Markdown({ text }: { text: string }) {
   let list: { ordered: boolean; items: string[] } | null = null;
   let para: string[] = [];
   const flushPara = () => {
-    if (para.length) blocks.push(<p key={blocks.length}><Inline text={para.join(" ")} /></p>);
+    if (para.length) blocks.push(<p key={blocks.length} className="mb-2.5"><Inline text={para.join(" ")} /></p>);
     para = [];
   };
   const flushList = () => {
     if (!list) return;
     const items = list.items.map((it, i) => <li key={i}><Inline text={it} /></li>);
-    blocks.push(list.ordered ? <ol key={blocks.length}>{items}</ol> : <ul key={blocks.length}>{items}</ul>);
+    blocks.push(
+      list.ordered
+        ? <ol key={blocks.length} className="mb-2.5 list-decimal pl-5.5">{items}</ol>
+        : <ul key={blocks.length} className="mb-2.5 list-disc pl-5.5 marker:text-accent">{items}</ul>,
+    );
     list = null;
   };
   for (const raw of text.split("\n")) {
@@ -92,7 +226,7 @@ export function Markdown({ text }: { text: string }) {
     } else if (head) {
       flushPara();
       flushList();
-      blocks.push(<h4 key={blocks.length}><Inline text={head[1]} /></h4>);
+      blocks.push(<SubHead key={blocks.length}><Inline text={head[1]} /></SubHead>);
     } else if (bullet || num) {
       flushPara();
       const ordered = Boolean(num);
@@ -108,21 +242,26 @@ export function Markdown({ text }: { text: string }) {
   }
   flushPara();
   flushList();
-  return <div className="markdown">{blocks}</div>;
+  return <div className="[&>:last-child]:mb-0">{blocks}</div>;
 }
 
 function Inline({ text }: { text: string }) {
   return (
     <>
-      {text.split(/\*\*(.+?)\*\*/g).map((part, i) => (i % 2 ? <strong key={i}><T>{part}</T></strong> : <T key={i}>{part}</T>))}
+      {text.split(/\*\*(.+?)\*\*/g).map((part, i) => (i % 2 ? <strong key={i} className="font-semibold"><T>{part}</T></strong> : <T key={i}>{part}</T>))}
     </>
   );
 }
 
+/** Pulsing dot used as a loading indicator. */
+export function Dot({ small }: { small?: boolean }) {
+  return <span className={cx("inline-block animate-pulse-dot rounded-full bg-accent", small ? "size-2" : "size-3")} />;
+}
+
 export function Spinner({ label }: { label?: string }) {
   return (
-    <div className="spinner">
-      <span className="spinner-dot" />
+    <div className="flex items-center gap-2.5 py-4 text-muted">
+      <Dot />
       {label}
     </div>
   );
@@ -130,9 +269,16 @@ export function Spinner({ label }: { label?: string }) {
 
 export function ErrorBox({ error, onRetry }: { error: string; onRetry?: () => void }) {
   return (
-    <div className="error">
+    <div className="my-2.5 flex items-center justify-between gap-3 rounded-lg border border-accent/30 bg-accent-soft px-3.5 py-2.5 text-accent">
       {error}
-      {onRetry && <button onClick={onRetry}>Retry</button>}
+      {onRetry && (
+        <button
+          className="flex-none rounded-md border border-accent px-2.5 py-0.5 transition-colors hover:bg-accent hover:text-paper"
+          onClick={onRetry}
+        >
+          Retry
+        </button>
+      )}
     </div>
   );
 }
@@ -180,29 +326,33 @@ export function Section<D>({
   };
 
   return (
-    <section className={`section ${open ? "open" : ""}`}>
-      <header className="section-head">
-        <button className="section-toggle" onClick={toggle}>
-          <span className="chev">{open ? "▾" : "▸"}</span> {label}
-          {state.loading && <span className="spinner-dot small" />}
+    <section className="rounded-xl border border-line bg-paper shadow-xs">
+      <header className="flex items-center justify-between">
+        <button
+          className="flex flex-1 items-center gap-2 px-4 py-3 text-left font-medium transition-colors hover:text-accent"
+          onClick={toggle}
+          aria-expanded={open}
+        >
+          <span className={cx("w-3 text-muted transition-transform", open && "rotate-90")}>▸</span> {label}
+          {state.loading && <Dot small />}
         </button>
-        <span className="section-tools">
+        <span className="flex gap-0.5 pr-2">
           {state.data && open && (
-            <button className="icon-btn" title="Regenerate" onClick={() => load(true)}>
+            <IconButton title="Regenerate" onClick={() => load(true)}>
               ↻
-            </button>
+            </IconButton>
           )}
-          <button
-            className={`icon-btn ${pinned ? "pinned" : ""}`}
+          <IconButton
+            active={pinned}
             title={pinned ? "Stop auto-loading this section" : "Always load this section"}
             onClick={() => toggleAutoSection(kind, name)}
           >
             {pinned ? "★" : "☆"}
-          </button>
+          </IconButton>
         </span>
       </header>
       {open && (
-        <div className="section-body">
+        <div className="border-t border-line px-5 pt-1 pb-4">
           {state.loading && <Spinner label="Generating…" />}
           {state.error && <ErrorBox error={state.error} onRetry={() => load()} />}
           {state.data && render(state.data)}
@@ -210,4 +360,9 @@ export function Section<D>({
       )}
     </section>
   );
+}
+
+/** Stack of lazily-loaded sections below an entry. */
+export function Sections({ children }: { children: ReactNode }) {
+  return <div className="mt-6 flex flex-col gap-2">{children}</div>;
 }

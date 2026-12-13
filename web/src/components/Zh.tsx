@@ -51,7 +51,7 @@ function HanRun({ run }: { run: string }) {
       {words.map((w, i) => (
         <span
           key={i}
-          className="zh-word"
+          className="cursor-pointer rounded-[3px] transition-colors hover:bg-accent-soft hover:shadow-[0_2px_0_var(--color-accent)]"
           onMouseEnter={(e) => mode === "hover" && showTip(w, e.currentTarget)}
           onMouseLeave={hideTip}
           onClick={(e) => {
@@ -80,8 +80,8 @@ function HanRun({ run }: { run: string }) {
  * Generated content is never part of a selection, so copying 我的猫 yields "我的猫",
  * not "我wǒ的de猫māo".
  */
-function Rt({ py }: { py: string }) {
-  return <rt data-py={py} />;
+function Rt({ py, size = "text-[.5em]" }: { py: string; size?: string }) {
+  return <rt data-py={py} className={`font-sans font-medium text-accent select-none before:content-[attr(data-py)] ${size}`} />;
 }
 
 /** Large headword with pinyin always shown above it, regardless of the global mode. */
@@ -95,9 +95,9 @@ export function Ruby({ text, reading, className }: { text: string; reading?: str
   return (
     <span className={className}>
       {[...text].map((c, i) => (
-        <ruby key={i} onClick={() => HAN.test(c) && openWord(c)} className={HAN.test(c) ? "zh-char" : undefined}>
+        <ruby key={i} onClick={() => HAN.test(c) && openWord(c)} className={HAN.test(c) ? "cursor-pointer transition-colors hover:text-accent" : undefined}>
           {c}
-          <Rt py={HAN.test(c) ? py[i] : ""} />
+          <Rt py={HAN.test(c) ? py[i] : ""} size="text-[15px]" />
         </ruby>
       ))}
     </span>
@@ -151,9 +151,13 @@ export function Tooltip() {
   const { word } = t;
   const body: ReactNode = gloss?.gloss ?? (gloss ? <em>not in dictionary — click to look up</em> : "…");
   return (
-    <div className="tooltip" ref={ref} style={style}>
-      <div className="tooltip-py">{word.pinyin.join(" ")}</div>
-      <div className="tooltip-gloss">{body}</div>
+    <div
+      className="pointer-events-none fixed z-50 max-w-[min(320px,calc(100vw-16px))] rounded-lg border border-pop-border bg-pop px-2.5 py-1.5 text-[13px]/[1.4] text-pop-fg shadow-[0_6px_20px_rgb(0_0_0/.2)]"
+      ref={ref}
+      style={style}
+    >
+      <div className="text-base font-semibold">{word.pinyin.join(" ")}</div>
+      <div className="opacity-85">{body}</div>
     </div>
   );
 }

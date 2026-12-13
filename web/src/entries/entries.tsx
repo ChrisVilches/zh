@@ -1,13 +1,42 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { navigate, openWord } from "../nav.ts";
-import type { CharLocal, DictEntry, EntryOf, Sections, Token } from "../types.ts";
-import { Badge, Card, Example, Markdown, Pos, Section, WordChip } from "../components/ui.tsx";
+import type { CharLocal, DictEntry, EntryOf, Sections as S, Token } from "../types.ts";
+import {
+  Badge, Badges, Block, Card, Chips, cx, Example, Formula, IconButton, Markdown, Pill, Pos, Section, Sections, tile, tileGl,
+  tilePy, Toggle, WordChip,
+} from "../components/ui.tsx";
 import { JapaneseCard, ScriptLine } from "../components/Scripts.tsx";
 import { SpeakButton } from "../components/SpeakButton.tsx";
 import { Ruby, T } from "../components/Zh.tsx";
 import * as V from "./sectionViews.tsx";
 
-type S = Sections;
+// ---------------------------------------------------------------- shared
+
+/** Entry header: big form on the left and details on the right, or a single column. */
+function Head({ column, children }: { column?: boolean; children: ReactNode }) {
+  return (
+    <header
+      className={cx(
+        "mb-6 flex flex-col items-start",
+        column ? "gap-1.5" : "gap-2.5 sm:flex-row sm:items-center sm:gap-7",
+      )}
+    >
+      {children}
+    </header>
+  );
+}
+
+const Gloss = ({ children }: { children: ReactNode }) => <div className="text-[19px]/snug">{children}</div>;
+
+const HeadPinyin = ({ children }: { children: ReactNode }) => (
+  <div className="flex items-center gap-2 text-[22px] font-medium text-accent">{children}</div>
+);
+
+const Traditional = ({ text }: { text: string }) => (
+  <div className="text-muted">Traditional <T>{text}</T></div>
+);
+
+const SenseZh = ({ children }: { children: string }) => <div className="my-0.5 font-zh-sans text-muted"><T>{children}</T></div>;
 
 // ---------------------------------------------------------------- word
 
@@ -16,39 +45,39 @@ export function WordEntry({ entry }: { entry: EntryOf<"word"> }) {
   const sec = { kind: "word", query } as const;
   return (
     <>
-      <header className="entry-head">
-        <Ruby className="headword" text={b.headword} reading={b.pinyin} />
-        <div className="head-meta">
-          <div className="head-pinyin">{b.pinyin} <SpeakButton text={b.headword} /></div>
-          {local.scripts ? <ScriptLine rows={local.scripts} /> : b.traditional !== b.headword && <div className="muted">Traditional <T>{b.traditional}</T></div>}
-          <div className="head-gloss">{b.gloss_en}</div>
-          <div className="badges">
+      <Head>
+        <Ruby className="font-zh text-[64px]/[1.1] font-semibold" text={b.headword} reading={b.pinyin} />
+        <div>
+          <HeadPinyin>{b.pinyin} <SpeakButton text={b.headword} /></HeadPinyin>
+          {local.scripts ? <ScriptLine rows={local.scripts} /> : b.traditional !== b.headword && <Traditional text={b.traditional} />}
+          <Gloss>{b.gloss_en}</Gloss>
+          <Badges>
             {[...new Set(b.senses.map((s) => s.pos))].map((p) => <Pos key={p} pos={p} />)}
             <Badge>{b.frequency}</Badge>
             {b.hsk && <Badge>{b.hsk}</Badge>}
             <Badge>{b.register}</Badge>
-          </div>
+          </Badges>
         </div>
-      </header>
+      </Head>
 
       <Card title="Meanings 释义">
-        <ol className="senses">
+        <ol className="list-decimal pl-5.5 marker:text-muted">
           {b.senses.map((s, i) => (
-            <li key={i}>
-              <div className="sense-head"><Pos pos={s.pos} /> {s.en}</div>
-              <div className="sense-zh"><T>{s.zh}</T></div>
+            <li key={i} className="mb-3.5 last:mb-0">
+              <div className="font-medium"><Pos pos={s.pos} /> {s.en}</div>
+              <SenseZh>{s.zh}</SenseZh>
               <Example zh={s.example.zh} en={s.example.en} />
             </li>
           ))}
         </ol>
-        {b.notes && <p className="notes"><T>{b.notes}</T></p>}
+        {b.notes && <p className="mt-3 border-t border-dashed border-line pt-2.5"><T>{b.notes}</T></p>}
       </Card>
 
       {local.scripts && <JapaneseCard rows={local.scripts} word={b.japanese} />}
 
       {local.word && <LocalWordCard dict={local.word.dict} chars={local.word.chars} />}
 
-      <div className="sections">
+      <Sections>
         <Section<S["word"]["synonyms"]> {...sec} name="synonyms" label="Synonyms & antonyms" render={(d) => <V.SynonymsView data={d} />} />
         <Section<S["word"]["examples"]> {...sec} name="examples" label="More example sentences" render={(d) => <V.ExamplesView data={d} />} />
         <Section<S["word"]["collocations"]> {...sec} name="collocations" label="Collocations & measure words" render={(d) => <V.CollocationsView data={d} />} />
@@ -56,7 +85,7 @@ export function WordEntry({ entry }: { entry: EntryOf<"word"> }) {
         <Section<S["word"]["hanzi"]> {...sec} name="hanzi" label="Character breakdown" render={(d) => <V.HanziView data={d} />} />
         <Section<S["word"]["readings"]> {...sec} name="readings" label="Pronunciation in detail" render={(d) => <V.ReadingsView data={d} />} />
         <Section<S["word"]["related"]> {...sec} name="related" label="Related words" render={(d) => <V.RelatedView data={d} />} />
-      </div>
+      </Sections>
     </>
   );
 }
@@ -65,21 +94,21 @@ export function WordEntry({ entry }: { entry: EntryOf<"word"> }) {
 function LocalWordCard({ dict, chars }: { dict: DictEntry[]; chars: CharLocal[] }) {
   return (
     <Card title="Dictionary · CC-CEDICT">
-      {dict.length === 0 && <p className="muted">Not in CC-CEDICT.</p>}
+      {dict.length === 0 && <p className="text-muted">Not in CC-CEDICT.</p>}
       {dict.map((d, i) => (
-        <div key={i} className="dict-row">
-          <span className="dict-py">{d.pinyin}</span>
-          {d.traditional !== d.simplified && <span className="muted"> [<T>{d.traditional}</T>]</span>}
-          <span className="dict-defs"> {d.definitions.join(" · ")}</span>
+        <div key={i} className="py-0.5">
+          <span className="font-medium text-accent">{d.pinyin}</span>
+          {d.traditional !== d.simplified && <span className="text-muted"> [<T>{d.traditional}</T>]</span>}
+          <span> {d.definitions.join(" · ")}</span>
         </div>
       ))}
       {chars.length > 1 && (
-        <div className="char-strip">
+        <div className="mt-3 flex flex-wrap gap-2">
           {chars.map((c, i) => (
-            <button key={i} className="char-tile" onClick={() => openWord(c.char)}>
-              <span className="zh">{c.char}</span>
-              <span className="py">{c.readings.join(" / ")}</span>
-              <span className="gl">{c.dict[0]?.definitions.slice(0, 2).join("; ")}</span>
+            <button key={i} className={tile} onClick={() => openWord(c.char)}>
+              <span className="font-zh text-[30px]/[1.3]">{c.char}</span>
+              <span className={tilePy}>{c.readings.join(" / ")}</span>
+              <span className={cx(tileGl, "max-w-56")}>{c.dict[0]?.definitions.slice(0, 2).join("; ")}</span>
             </button>
           ))}
         </div>
@@ -95,52 +124,52 @@ export function HanziEntry({ entry }: { entry: EntryOf<"hanzi"> }) {
   const sec = { kind: "hanzi", query } as const;
   return (
     <>
-      <header className="entry-head">
-        <div className="hanzi-hero">{b.char}</div>
-        <div className="head-meta">
-          <div className="head-pinyin">{b.readings.map((r) => r.pinyin).join(" · ")} <SpeakButton text={b.char} /></div>
-          {local.scripts ? <ScriptLine rows={local.scripts} /> : b.traditional !== b.char && <div className="muted">Traditional <T>{b.traditional}</T></div>}
-          <div className="head-gloss">{b.gloss_en}</div>
-          <div className="badges">
+      <Head>
+        <div className="grid size-[170px] flex-none place-items-center rounded-xl border border-line bg-paper tian-grid font-zh text-[120px] leading-none shadow-xs">
+          {b.char}
+        </div>
+        <div>
+          <HeadPinyin>{b.readings.map((r) => r.pinyin).join(" · ")} <SpeakButton text={b.char} /></HeadPinyin>
+          {local.scripts ? <ScriptLine rows={local.scripts} /> : b.traditional !== b.char && <Traditional text={b.traditional} />}
+          <Gloss>{b.gloss_en}</Gloss>
+          <Badges>
             <Badge>radical <T>{b.radical}</T> {b.radical_meaning}</Badge>
             <Badge>{b.stroke_count} strokes</Badge>
             <Badge><T>{b.structure}</T></Badge>
-          </div>
+          </Badges>
         </div>
-      </header>
+      </Head>
 
       <Card title="Readings 读音">
         {b.readings.map((r, i) => (
-          <div key={i} className="reading">
-            <div className="reading-head"><b className="reading-py">{r.pinyin}</b> {r.meaning_en}</div>
-            <div className="sense-zh"><T>{r.meaning_zh}</T></div>
-            <div className="chips">{r.words.map((w, j) => <WordChip key={j} w={w} />)}</div>
-          </div>
+          <Block key={i}>
+            <div><b className="mr-1.5 text-lg font-semibold text-accent">{r.pinyin}</b> {r.meaning_en}</div>
+            <SenseZh>{r.meaning_zh}</SenseZh>
+            <Chips>{r.words.map((w, j) => <WordChip key={j} w={w} />)}</Chips>
+          </Block>
         ))}
       </Card>
 
       <Card title="Composition & origin">
-        <div className="chips">
+        <Chips>
           {b.components.map((c, i) => (
-            <span key={i} className="component">
-              <T>{c.part}</T> <span className="muted">{c.meaning}</span> <Badge>{c.role}</Badge>
-            </span>
+            <V.CharPart key={i} part={c.part} meaning={c.meaning}><Badge>{c.role}</Badge></V.CharPart>
           ))}
-        </div>
-        <p><T>{b.etymology}</T></p>
+        </Chips>
+        <p className="mt-2"><T>{b.etymology}</T></p>
       </Card>
 
       {local.scripts && <JapaneseCard rows={local.scripts} note={b.japanese_note} />}
 
       {local.word && <LocalWordCard dict={local.word.dict} chars={[]} />}
 
-      <div className="sections">
+      <Sections>
         <Section<S["hanzi"]["words"]> {...sec} name="words" label="Words with this character" render={(d) => <V.RelatedView data={d} />} />
         <Section<S["hanzi"]["examples"]> {...sec} name="examples" label="Example sentences" render={(d) => <V.ExamplesView data={d} />} />
         <Section<S["hanzi"]["lookalikes"]> {...sec} name="lookalikes" label="Look-alike characters" render={(d) => <V.LookalikesView data={d} />} />
         <Section<S["hanzi"]["homophones"]> {...sec} name="homophones" label="Homophones" render={(d) => <V.HomophonesView data={d} />} />
         <Section<S["hanzi"]["readings"]> {...sec} name="readings" label="Pronunciation in detail" render={(d) => <V.ReadingsView data={d} />} />
-      </div>
+      </Sections>
     </>
   );
 }
@@ -153,26 +182,27 @@ export function ZhTextEntry({ entry }: { entry: EntryOf<"zh_text"> }) {
   const [seg, setSeg] = useState<"teacher" | "jieba">("teacher");
   return (
     <>
-      <header className="entry-head column">
-        <div className="sentence-big"><T>{b.text}</T> <SpeakButton text={b.text} /></div>
-        <div className="head-gloss">{b.translation}</div>
-        <div className="muted">Literally: {b.literal}</div>
-        <div className="badges"><Badge>{b.register}</Badge></div>
-      </header>
+      <Head column>
+        <div className="font-zh text-[32px]/[1.5] font-medium"><T>{b.text}</T> <SpeakButton text={b.text} /></div>
+        <Gloss>{b.translation}</Gloss>
+        <div className="text-muted">Literally: {b.literal}</div>
+        <Badges><Badge>{b.register}</Badge></Badges>
+      </Head>
 
       {!b.natural && b.correction && (
-        <div className="correction">
-          <b>Correction:</b> <T>{b.correction}</T>
+        <div className="mb-3.5 rounded-xl border border-accent bg-accent-soft px-4 py-2.5">
+          <b className="font-semibold text-accent">Correction:</b> <T>{b.correction}</T>
         </div>
       )}
 
       <Card
         title="Words"
         aside={
-          <div className="seg-toggle">
-            <button className={seg === "teacher" ? "active" : ""} onClick={() => setSeg("teacher")}>Teacher</button>
-            <button className={seg === "jieba" ? "active" : ""} onClick={() => setSeg("jieba")}>Tokenizer</button>
-          </div>
+          <Toggle
+            options={[["teacher", "Teacher"], ["jieba", "Tokenizer"]]}
+            value={seg}
+            onChange={setSeg}
+          />
         }
       >
         {seg === "teacher" ? <V.WordCards words={b.words.filter((w) => /\p{Script=Han}/u.test(w.word))} /> : <TokenTable tokens={local.tokens ?? []} />}
@@ -181,22 +211,22 @@ export function ZhTextEntry({ entry }: { entry: EntryOf<"zh_text"> }) {
       {b.grammar_points.length > 0 && (
         <Card title="Grammar">
           {b.grammar_points.map((g, i) => (
-            <div key={i} className="pattern">
-              <div className="formula">
+            <Block key={i}>
+              <Formula>
                 <T>{g.pattern}</T>
-                <button className="icon-btn" title="Open this grammar point" onClick={() => navigate(g.pattern, "grammar")}>↗</button>
-              </div>
+                <IconButton title="Open this grammar point" onClick={() => navigate(g.pattern, "grammar")}>↗</IconButton>
+              </Formula>
               <div><T>{g.explanation}</T></div>
-            </div>
+            </Block>
           ))}
         </Card>
       )}
 
-      <div className="sections">
+      <Sections>
         <Section<S["zh_text"]["grammar"]> {...sec} name="grammar" label="Grammar in depth" render={(d) => <V.GrammarDetailView data={d} />} />
         <Section<S["zh_text"]["paraphrases"]> {...sec} name="paraphrases" label="Other ways to say it" render={(d) => <V.ParaphrasesView data={d} />} />
         <Section<S["zh_text"]["examples"]> {...sec} name="examples" label="Similar sentences" render={(d) => <V.ExamplesView data={d} />} />
-      </div>
+      </Sections>
     </>
   );
 }
@@ -205,7 +235,7 @@ function TokenTable({ tokens }: { tokens: Token[] }) {
   const words = tokens.filter((t) => t.pinyin);
   return (
     <>
-      <p className="muted small">jieba segmentation + POS tags + CC-CEDICT glosses (deterministic, may differ from the teacher view).</p>
+      <p className="mb-2 text-xs text-muted">jieba segmentation + POS tags + CC-CEDICT glosses (deterministic, may differ from the teacher view).</p>
       <V.WordCards words={words.map((t) => ({ word: t.word, pinyin: t.pinyin, pos: t.pos, gloss_en: t.gloss }))} />
     </>
   );
@@ -218,29 +248,35 @@ export function EnTextEntry({ entry }: { entry: EntryOf<"en_text"> }) {
   const sec = { kind: "en_text", query } as const;
   return (
     <>
-      <header className="entry-head column">
-        <div className="en-query">“{query}”</div>
-        <div className="muted">{b.interpretation}</div>
-      </header>
-      <div className="translations">
+      <Head column>
+        <div className="text-[28px]/[1.3] font-semibold">“{query}”</div>
+        <div className="text-muted">{b.interpretation}</div>
+      </Head>
+      <div className="mb-3.5 grid gap-3">
         {b.translations.map((t, i) => (
-          <div key={i} className={`translation ${i === 0 ? "best" : ""}`}>
-            <div className="translation-head">
-              <Ruby className="translation-zh" text={t.zh} reading={t.pinyin} />
-              <button className="icon-btn" title="Analyse this sentence" onClick={() => navigate(t.zh, "zh_text")}>↗</button>
+          <div
+            key={i}
+            className={cx(
+              "rounded-xl border bg-paper px-4.5 py-3.5 shadow-xs",
+              i === 0 ? "border-accent ring-2 ring-accent-soft" : "border-line",
+            )}
+          >
+            <div className="flex items-center gap-1.5">
+              <Ruby className="font-zh text-[28px]/[1.6] font-medium" text={t.zh} reading={t.pinyin} />
+              <IconButton title="Analyse this sentence" onClick={() => navigate(t.zh, "zh_text")}>↗</IconButton>
             </div>
-            <div className="badges">{i === 0 && <Badge>best</Badge>}<Badge>{t.register}</Badge></div>
-            <div className="muted">Lit. “{t.back_translation}”</div>
+            <Badges>{i === 0 && <Badge>best</Badge>}<Badge>{t.register}</Badge></Badges>
+            <div className="mt-1 text-muted">Lit. “{t.back_translation}”</div>
             <div><T>{t.note}</T></div>
           </div>
         ))}
       </div>
       {b.notes && <Card title="Notes"><p><T>{b.notes}</T></p></Card>}
-      <div className="sections">
+      <Sections>
         <Section<S["en_text"]["breakdown"]> {...sec} name="breakdown" label="Break down the translation" render={(d) => <V.BreakdownView data={d} />} />
         <Section<S["en_text"]["examples"]> {...sec} name="examples" label="Examples in context" render={(d) => <V.ExamplesView data={d} />} />
         <Section<S["en_text"]["related"]> {...sec} name="related" label="Related vocabulary" render={(d) => <V.RelatedView data={d} />} />
-      </div>
+      </Sections>
     </>
   );
 }
@@ -252,21 +288,21 @@ export function GrammarEntry({ entry }: { entry: EntryOf<"grammar"> }) {
   const sec = { kind: "grammar", query } as const;
   return (
     <>
-      <header className="entry-head column">
-        <div className="grammar-name"><T>{b.name_zh}</T> <span className="muted">· {b.name}</span></div>
-        <div className="formula big"><T>{b.structure}</T></div>
-        <div className="head-gloss">{b.summary}</div>
-        <div className="badges"><Badge>{b.level}</Badge></div>
-      </header>
+      <Head column>
+        <div className="font-zh text-[30px] font-semibold"><T>{b.name_zh}</T> <span className="font-sans text-2xl font-normal text-muted">· {b.name}</span></div>
+        <Formula big><T>{b.structure}</T></Formula>
+        <Gloss>{b.summary}</Gloss>
+        <Badges><Badge>{b.level}</Badge></Badges>
+      </Head>
       <Card title="Explanation"><Markdown text={b.explanation} /></Card>
       <Card title="Examples">
         {b.examples.map((e, i) => <Example key={i} zh={e.zh} en={e.en} note={e.note} />)}
       </Card>
-      <div className="sections">
+      <Sections>
         <Section<S["grammar"]["mistakes"]> {...sec} name="mistakes" label="Common mistakes" render={(d) => <V.MistakesView data={d} />} />
         <Section<S["grammar"]["compare"]> {...sec} name="compare" label="Compare with similar patterns" render={(d) => <V.CompareView data={d} />} />
         <Section<S["grammar"]["examples"]> {...sec} name="examples" label="More examples" render={(d) => <V.ExamplesView data={d} />} />
-      </div>
+      </Sections>
     </>
   );
 }
@@ -277,25 +313,25 @@ export function QuestionEntry({ entry }: { entry: EntryOf<"question"> }) {
   const { base: b, query } = entry;
   return (
     <>
-      <header className="entry-head column">
-        <div className="en-query"><T>{query}</T></div>
-      </header>
+      <Head column>
+        <div className="text-[28px]/[1.3] font-semibold"><T>{query}</T></div>
+      </Head>
       <Card><Markdown text={b.answer} /></Card>
       {b.key_terms.length > 0 && (
         <Card title="Key terms">
-          <div className="chips">{b.key_terms.map((w, i) => <WordChip key={i} w={w} />)}</div>
+          <Chips>{b.key_terms.map((w, i) => <WordChip key={i} w={w} />)}</Chips>
         </Card>
       )}
       {b.follow_ups.length > 0 && (
-        <div className="follow-ups">
+        <div className="my-4 flex flex-wrap gap-2">
           {b.follow_ups.map((f, i) => (
-            <button key={i} className="follow-up" onClick={() => navigate(f)}>{f}</button>
+            <Pill key={i} onClick={() => navigate(f)}>{f}</Pill>
           ))}
         </div>
       )}
-      <div className="sections">
+      <Sections>
         <Section<S["question"]["examples"]> kind="question" query={query} name="examples" label="Example sentences" render={(d) => <V.ExamplesView data={d} />} />
-      </div>
+      </Sections>
     </>
   );
 }

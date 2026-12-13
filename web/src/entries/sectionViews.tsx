@@ -1,7 +1,8 @@
 // Renderers for section payloads. Several kinds share the same section shapes.
+import type { ReactNode } from "react";
 import { navigate, openWord } from "../nav.ts";
 import type { Sections } from "../types.ts";
-import { Example, Pos, WordChip } from "../components/ui.tsx";
+import { Block, Chips, cx, Example, Formula, IconButton, Pos, sep, SubHead, tile, tileBase, tileGl, tilePy, WordChip } from "../components/ui.tsx";
 import { T } from "../components/Zh.tsx";
 
 type W = Sections["word"];
@@ -10,22 +11,38 @@ type Z = Sections["zh_text"];
 type E = Sections["en_text"];
 type G = Sections["grammar"];
 
+// Tone colors as literal class names so Tailwind's scanner sees them.
+const TONE = ["", "text-tone-1", "text-tone-2", "text-tone-3", "text-tone-4", "text-tone-5"];
+
+/** A word (or phrase) on the left, an explanation on the right; stacked on phones. */
+function Rows({ children }: { children: ReactNode }) {
+  return <div className="flex flex-col gap-2.5">{children}</div>;
+}
+
+function Row({ head, children }: { head: ReactNode; children: ReactNode }) {
+  return (
+    <div className="flex flex-col items-start gap-1 sm:flex-row sm:gap-3.5">
+      <div className="flex-none sm:min-w-32 [&>button]:w-full">{head}</div>
+      <div className="flex-1">{children}</div>
+    </div>
+  );
+}
+
+const Para = ({ children }: { children: ReactNode }) => <p className="my-2.5">{children}</p>;
+
 export function SynonymsView({ data }: { data: W["synonyms"] }) {
   return (
     <>
-      <h4>Synonyms 近义词</h4>
-      <div className="rows">
+      <SubHead>Synonyms 近义词</SubHead>
+      <Rows>
         {data.synonyms.map((s, i) => (
-          <div key={i} className="row">
-            <WordChip w={s} />
-            <div className="row-text">{s.difference}</div>
-          </div>
+          <Row key={i} head={<WordChip w={s} />}>{s.difference}</Row>
         ))}
-      </div>
+      </Rows>
       {data.antonyms.length > 0 && (
         <>
-          <h4>Antonyms 反义词</h4>
-          <div className="chips">{data.antonyms.map((a, i) => <WordChip key={i} w={a} />)}</div>
+          <SubHead>Antonyms 反义词</SubHead>
+          <Chips>{data.antonyms.map((a, i) => <WordChip key={i} w={a} />)}</Chips>
         </>
       )}
     </>
@@ -34,7 +51,7 @@ export function SynonymsView({ data }: { data: W["synonyms"] }) {
 
 export function ExamplesView({ data }: { data: W["examples"] }) {
   return (
-    <div className="examples">
+    <div>
       {data.examples.map((e, i) => (
         <Example key={i} zh={e.zh} en={e.en} note={e.note} tag={e.level} />
       ))}
@@ -47,29 +64,30 @@ export function CollocationsView({ data }: { data: W["collocations"] }) {
     <>
       {data.measure_words.length > 0 && (
         <>
-          <h4>Measure words 量词</h4>
-          <div className="rows">
+          <SubHead>Measure words 量词</SubHead>
+          <Rows>
             {data.measure_words.map((m, i) => (
-              <div key={i} className="row">
-                <button className="word-chip" onClick={() => openWord(m.mw)}>
-                  <span className="zh">{m.mw}</span>
-                  <span className="py">{m.pinyin}</span>
-                </button>
-                <div className="row-text"><T>{m.example}</T></div>
-              </div>
+              <Row
+                key={i}
+                head={
+                  <button className={tile} onClick={() => openWord(m.mw)}>
+                    <span className="font-zh text-xl">{m.mw}</span>
+                    <span className={tilePy}>{m.pinyin}</span>
+                  </button>
+                }
+              >
+                <T>{m.example}</T>
+              </Row>
             ))}
-          </div>
+          </Rows>
         </>
       )}
-      <h4>Collocations 搭配</h4>
-      <div className="rows">
+      <SubHead>Collocations 搭配</SubHead>
+      <Rows>
         {data.collocations.map((c, i) => (
-          <div key={i} className="row">
-            <div className="row-zh"><T>{c.phrase}</T></div>
-            <div className="row-text">{c.en}</div>
-          </div>
+          <Row key={i} head={<div className="font-zh text-lg sm:min-w-40"><T>{c.phrase}</T></div>}>{c.en}</Row>
         ))}
-      </div>
+      </Rows>
     </>
   );
 }
@@ -79,31 +97,42 @@ export function RelatedView({ data }: { data: W["related"] }) {
     <>
       {data.groups.map((g, i) => (
         <div key={i}>
-          <h4><T>{g.label}</T></h4>
-          <div className="chips">{g.words.map((w, j) => <WordChip key={j} w={w} />)}</div>
+          <SubHead><T>{g.label}</T></SubHead>
+          <Chips>{g.words.map((w, j) => <WordChip key={j} w={w} />)}</Chips>
         </div>
       ))}
     </>
   );
 }
 
+export function CharPart({ part, meaning, children }: { part: string; meaning: string; children?: ReactNode }) {
+  return (
+    <span className="mr-3 inline-flex items-center gap-1.5 font-zh-sans">
+      <T>{part}</T> <span className="text-muted">{meaning}</span> {children}
+    </span>
+  );
+}
+
 export function HanziView({ data }: { data: W["hanzi"] }) {
   return (
-    <div className="hanzi-grid">
+    <div className="grid gap-3 pt-3">
       {data.chars.map((c, i) => (
-        <div key={i} className="hanzi-card">
-          <button className="hanzi-big" onClick={() => openWord(c.char)}>{c.char}</button>
-          <div className="hanzi-info">
-            <div><b>{c.pinyin}</b> — {c.meaning_en}</div>
-            <div className="muted"><T>{c.meaning_zh}</T></div>
+        <div key={i} className="flex gap-4">
+          <button
+            className="grid size-21 flex-none place-items-center rounded-lg border border-line bg-canvas tian-grid font-zh text-[56px] leading-none transition-colors hover:border-accent hover:text-accent"
+            onClick={() => openWord(c.char)}
+          >
+            {c.char}
+          </button>
+          <div className="flex flex-col gap-0.5">
+            <div><b className="font-semibold">{c.pinyin}</b> — {c.meaning_en}</div>
+            <div className="text-muted"><T>{c.meaning_zh}</T></div>
             <div>Radical <T>{c.radical}</T> · <T>{c.structure}</T></div>
             <div>
-              {c.components.map((p, j) => (
-                <span key={j} className="component"><T>{p.part}</T> <span className="muted">{p.meaning}</span></span>
-              ))}
+              {c.components.map((p, j) => <CharPart key={j} part={p.part} meaning={p.meaning} />)}
             </div>
             <div><i>In this word:</i> <T>{c.contribution}</T></div>
-            <div className="mnemonic">💡 <T>{c.mnemonic}</T></div>
+            <div className="mt-1 rounded-md bg-canvas px-2.5 py-1">💡 <T>{c.mnemonic}</T></div>
           </div>
         </div>
       ))}
@@ -113,12 +142,12 @@ export function HanziView({ data }: { data: W["hanzi"] }) {
 
 function MistakesList({ items }: { items: { wrong: string; right: string; why: string }[] }) {
   return (
-    <div className="rows">
+    <div>
       {items.map((m, i) => (
-        <div key={i} className="mistake">
-          <div className="wrong">✗ <T>{m.wrong}</T></div>
-          <div className="right">✓ <T>{m.right}</T></div>
-          <div className="row-text"><T>{m.why}</T></div>
+        <div key={i} className={cx("py-2", sep)}>
+          <div className="font-zh-sans text-pos-v line-through decoration-1">✗ <T>{m.wrong}</T></div>
+          <div className="font-zh-sans text-pos-a">✓ <T>{m.right}</T></div>
+          <div><T>{m.why}</T></div>
         </div>
       ))}
     </div>
@@ -128,17 +157,17 @@ function MistakesList({ items }: { items: { wrong: string; right: string; why: s
 export function UsageView({ data }: { data: W["usage"] }) {
   return (
     <>
-      <h4>Patterns</h4>
+      <SubHead>Patterns</SubHead>
       {data.patterns.map((p, i) => (
-        <div key={i} className="pattern">
-          <div className="formula"><T>{p.pattern}</T></div>
+        <Block key={i}>
+          <Formula><T>{p.pattern}</T></Formula>
           <div><T>{p.explanation}</T></div>
           <Example zh={p.example.zh} en={p.example.en} />
-        </div>
+        </Block>
       ))}
       {data.common_mistakes.length > 0 && (
         <>
-          <h4>Common mistakes</h4>
+          <SubHead>Common mistakes</SubHead>
           <MistakesList items={data.common_mistakes} />
         </>
       )}
@@ -146,61 +175,76 @@ export function UsageView({ data }: { data: W["usage"] }) {
   );
 }
 
+const th = "border-b border-line px-2.5 py-1 text-left text-xs font-semibold text-muted";
+const td = "border-b border-line px-2.5 py-1";
+
 export function ReadingsView({ data }: { data: W["readings"] }) {
   return (
     <>
-      <table className="table">
-        <thead>
-          <tr><th>Char</th><th>Pinyin</th><th>Tone</th><th>Initial</th><th>Final</th><th>Zhuyin</th></tr>
-        </thead>
-        <tbody>
-          {data.syllables.map((s, i) => (
-            <tr key={i}>
-              <td className="zh-cell"><T>{s.char}</T></td>
-              <td className={`tone tone-${s.tone}`}>{s.pinyin}</td>
-              <td>{s.tone === 5 ? "neutral" : s.tone}</td>
-              <td>{s.initial || "∅"}</td>
-              <td>{s.final}</td>
-              <td>{s.zhuyin}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      {data.tone_sandhi && <p><b>Tone sandhi:</b> <T>{data.tone_sandhi}</T></p>}
+      <div className="overflow-x-auto">
+        <table className="mt-3 mb-2.5 w-full">
+          <thead>
+            <tr>{["Char", "Pinyin", "Tone", "Initial", "Final", "Zhuyin"].map((h) => <th key={h} className={th}>{h}</th>)}</tr>
+          </thead>
+          <tbody>
+            {data.syllables.map((s, i) => (
+              <tr key={i}>
+                <td className={cx(td, "font-zh text-[22px]")}><T>{s.char}</T></td>
+                <td className={cx(td, "font-semibold", TONE[s.tone])}>{s.pinyin}</td>
+                <td className={td}>{s.tone === 5 ? "neutral" : s.tone}</td>
+                <td className={td}>{s.initial || "∅"}</td>
+                <td className={td}>{s.final}</td>
+                <td className={td}>{s.zhuyin}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {data.tone_sandhi && <Para><b>Tone sandhi:</b> <T>{data.tone_sandhi}</T></Para>}
       {data.alternatives.length > 0 && (
         <>
-          <h4>Other readings</h4>
-          <ul>{data.alternatives.map((a, i) => <li key={i}><b>{a.pinyin}</b> — <T>{a.context}</T></li>)}</ul>
+          <SubHead>Other readings</SubHead>
+          <ul className="list-disc pl-5.5 marker:text-accent">
+            {data.alternatives.map((a, i) => <li key={i}><b>{a.pinyin}</b> — <T>{a.context}</T></li>)}
+          </ul>
         </>
       )}
-      {data.taiwan && <p><b>Taiwan:</b> <T>{data.taiwan}</T></p>}
-      {data.erhua && <p><b>Erhua:</b> <T>{data.erhua}</T></p>}
-      <p><b>Tips:</b> <T>{data.tips}</T></p>
+      {data.taiwan && <Para><b>Taiwan:</b> <T>{data.taiwan}</T></Para>}
+      {data.erhua && <Para><b>Erhua:</b> <T>{data.erhua}</T></Para>}
+      <Para><b>Tips:</b> <T>{data.tips}</T></Para>
     </>
   );
 }
 
 export function LookalikesView({ data }: { data: H["lookalikes"] }) {
   return (
-    <div className="rows">
-      {data.chars.map((c, i) => (
-        <div key={i} className="row">
-          <button className="word-chip" onClick={() => openWord(c.char)}>
-            <span className="zh">{c.char}</span>
-            <span className="py">{c.pinyin}</span>
-            <span className="gl">{c.meaning_en}</span>
-          </button>
-          <div className="row-text"><T>{c.how_to_tell}</T></div>
-        </div>
-      ))}
+    <div className="pt-3">
+      <Rows>
+        {data.chars.map((c, i) => (
+          <Row
+            key={i}
+            head={
+              <button className={tile} onClick={() => openWord(c.char)}>
+                <span className="font-zh text-xl">{c.char}</span>
+                <span className={tilePy}>{c.pinyin}</span>
+                <span className={cx(tileGl, "max-w-56")}>{c.meaning_en}</span>
+              </button>
+            }
+          >
+            <T>{c.how_to_tell}</T>
+          </Row>
+        ))}
+      </Rows>
     </div>
   );
 }
 
 export function HomophonesView({ data }: { data: H["homophones"] }) {
   return (
-    <div className="chips">
-      {data.chars.map((c, i) => <WordChip key={i} w={{ word: c.char, pinyin: c.pinyin, gloss_en: c.meaning_en }} />)}
+    <div className="pt-2">
+      <Chips>
+        {data.chars.map((c, i) => <WordChip key={i} w={{ word: c.char, pinyin: c.pinyin, gloss_en: c.meaning_en }} />)}
+      </Chips>
     </div>
   );
 }
@@ -209,12 +253,12 @@ export function GrammarDetailView({ data }: { data: Z["grammar"] }) {
   return (
     <>
       {data.points.map((p, i) => (
-        <div key={i} className="pattern">
-          <h4><T>{p.pattern}</T></h4>
-          <div className="formula"><T>{p.structure}</T></div>
+        <Block key={i}>
+          <SubHead><T>{p.pattern}</T></SubHead>
+          <Formula><T>{p.structure}</T></Formula>
           <div><T>{p.explanation}</T></div>
           {p.examples.map((e, j) => <Example key={j} zh={e.zh} en={e.en} />)}
-        </div>
+        </Block>
       ))}
     </>
   );
@@ -222,7 +266,7 @@ export function GrammarDetailView({ data }: { data: Z["grammar"] }) {
 
 export function ParaphrasesView({ data }: { data: Z["paraphrases"] }) {
   return (
-    <div className="examples">
+    <div>
       {data.variants.map((v, i) => <Example key={i} zh={v.zh} en={v.en} note={v.note} tag={v.register} />)}
     </div>
   );
@@ -231,11 +275,12 @@ export function ParaphrasesView({ data }: { data: Z["paraphrases"] }) {
 export function BreakdownView({ data }: { data: E["breakdown"] }) {
   return (
     <>
-      <div className="sentence-big"><T>{data.sentence}</T>
-        <button className="icon-btn" title="Analyse this sentence" onClick={() => navigate(data.sentence, "zh_text")}>↗</button>
+      <div className="my-2 font-zh text-[32px]/[1.5] font-medium">
+        <T>{data.sentence}</T>
+        <IconButton title="Analyse this sentence" onClick={() => navigate(data.sentence, "zh_text")}>↗</IconButton>
       </div>
       <WordCards words={data.words} />
-      <p><T>{data.explanation}</T></p>
+      <Para><T>{data.explanation}</T></Para>
     </>
   );
 }
@@ -248,14 +293,14 @@ export function CompareView({ data }: { data: G["compare"] }) {
   return (
     <>
       {data.comparisons.map((c, i) => (
-        <div key={i} className="pattern">
-          <div className="formula">
+        <Block key={i}>
+          <Formula>
             <T>{c.pattern}</T>
-            <button className="icon-btn" title="Open this grammar point" onClick={() => navigate(c.pattern, "grammar")}>↗</button>
-          </div>
+            <IconButton title="Open this grammar point" onClick={() => navigate(c.pattern, "grammar")}>↗</IconButton>
+          </Formula>
           <div><T>{c.difference}</T></div>
           <Example zh={c.example.zh} en={c.example.en} />
-        </div>
+        </Block>
       ))}
     </>
   );
@@ -264,13 +309,13 @@ export function CompareView({ data }: { data: G["compare"] }) {
 /** Sentence as a row of word cards, color-coded by part of speech. */
 export function WordCards({ words }: { words: { word: string; pinyin: string; pos: string; gloss_en?: string | null }[] }) {
   return (
-    <div className="word-cards">
+    <div className="flex flex-wrap gap-2">
       {words.map((w, i) => (
-        <button key={i} className="word-card" onClick={() => openWord(w.word)} title={w.pos}>
-          <span className="py">{w.pinyin}</span>
-          <span className="zh">{w.word}</span>
+        <button key={i} className={cx(tileBase, "min-w-16 items-center gap-0.5 text-center")} onClick={() => openWord(w.word)} title={w.pos}>
+          <span className={tilePy}>{w.pinyin}</span>
+          <span className="font-zh text-[26px]/[1.3]">{w.word}</span>
           <Pos pos={w.pos} />
-          {w.gloss_en && <span className="gl">{w.gloss_en}</span>}
+          {w.gloss_en && <span className={cx(tileGl, "max-w-36")}>{w.gloss_en}</span>}
         </button>
       ))}
     </div>
