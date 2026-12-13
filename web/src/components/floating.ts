@@ -24,7 +24,7 @@ function place(anchor: DOMRect, el: HTMLElement) {
 }
 
 // The pointer behind the latest press ("mouse", "touch" or "pen"). Floating UI opened by
-// touch docks to the bottom of the screen instead of next to its anchor: there's no cursor
+// touch docks to a screen edge instead of next to its anchor: there's no cursor
 // to sit beside, and the browser's own selection menu (copy, share...) appears right next to
 // the selection, covering anything we float there. Deciding per interaction rather than per
 // device keeps the cursor-side popups for a mouse even on touchscreen laptops.
@@ -35,6 +35,13 @@ export const pressedByTouch = () => lastPointer !== "mouse";
 
 /** Bottom sheet placement for docked floating UI, clear of the home indicator. */
 export const DOCKED = "fixed inset-x-0 bottom-0 rounded-t-xl border-t pb-[max(12px,env(safe-area-inset-bottom))] shadow-[0_-6px_20px_rgb(0_0_0/.15)]";
+
+/**
+ * Top bar placement, for UI shown while text is selected: Chrome on Android opens its
+ * Touch to Search panel from the bottom edge for every touch selection, and a page can
+ * only prevent that by making text unselectable (user-select: none).
+ */
+export const DOCKED_TOP = "fixed inset-x-0 top-0 rounded-b-xl border-b pt-[max(8px,env(safe-area-inset-top))] shadow-[0_6px_20px_rgb(0_0_0/.15)]";
 
 /**
  * Keeps a fixed-position element inside the viewport. Measures after every render, so

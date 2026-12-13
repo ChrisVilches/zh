@@ -1,14 +1,15 @@
 import { useEffect, useState } from "react";
 import { navigate } from "../nav.ts";
 import type { Kind } from "../types.ts";
-import { DOCKED, pressedByTouch, useFloating } from "./floating.ts";
+import { DOCKED_TOP, pressedByTouch, useFloating } from "./floating.ts";
 
 const btn = "text-pop-fg transition-colors hover:bg-accent hover:text-white";
 
 /**
  * Select any text on the page to send it to the prompt, optionally forcing the kind.
- * Floats over the selection for a mouse; docks to the bottom for touch, where the browser's
- * own selection menu takes the space next to the selection (see floating.ts).
+ * Floats over the selection for a mouse; docks to the top for touch, where the browser's
+ * own selection menu takes the space next to the selection and its Touch to Search panel
+ * the bottom edge (see floating.ts).
  */
 export function SelectionPopover() {
   const [sel, setSel] = useState<{ text: string; rect: DOMRect; docked: boolean } | null>(null);
@@ -61,7 +62,7 @@ export function SelectionPopover() {
     setSel(null);
   };
   const place = sel.docked
-    ? `${DOCKED} px-2 pt-2`
+    ? `${DOCKED_TOP} px-2 pb-2`
     : "fixed max-w-[calc(100vw-16px)] flex-wrap rounded-lg border shadow-[0_6px_20px_rgb(0_0_0/.25)]";
   const size = sel.docked ? "flex-1 rounded-lg py-3 text-sm" : "px-2.5 py-1.5 text-xs";
   const b = `${btn} ${size}`;
