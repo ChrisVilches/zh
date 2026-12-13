@@ -109,7 +109,7 @@ function TopBar() {
       </form>
       <Toggle<PinyinMode>
         title="Pinyin display for all Chinese text"
-        options={[["hover", "pinyin on hover"], ["always", "pīnyīn"], ["off", "off"]]}
+        options={[["hover", "pinyin on hover"], ["always", "pinyin always"], ["off", "off"]]}
         value={settings.pinyin}
         onChange={(pinyin) => updateSettings({ pinyin })}
       />
