@@ -68,6 +68,8 @@ function TopBar() {
           onChange={(e) => setValue(e.target.value)}
           placeholder="Type anything: 学习, 行, 我把作业写完了, “to procrastinate”, 把字句, difference between 的/地/得…"
           autoFocus
+          // Without this, mobile keyboards offer "Next" (to the type selector) instead of submitting.
+          enterKeyHint="search"
           className="min-w-0 flex-1 bg-transparent px-3.5 py-2.5 text-[17px] text-ink outline-none placeholder:text-muted/70"
         />
         <select
