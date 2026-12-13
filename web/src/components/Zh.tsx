@@ -8,6 +8,8 @@ import { useSettings } from "../settings.ts";
 // <T> renders any text; runs of Chinese characters become interactive words:
 //   - hover: tooltip with pinyin + CC-CEDICT gloss (or ruby pinyin above every character)
 //   - click: navigate to that word's entry
+//   - tap (touch has no hover): pin the tooltip with a "Look up" button; tapping the
+//     same word again also opens it
 // Word boundaries come from the browser's ICU segmenter, pinyin from pinyin-pro over the
 // whole run so polyphones (行, 长, 重...) get context-aware readings.
 // TODO(audio): entry headwords/sentences have a SpeakButton (server TTS); consider adding
@@ -52,13 +54,18 @@ function HanRun({ run }: { run: string }) {
         <span
           key={i}
           className="cursor-pointer rounded-[3px] transition-colors hover:bg-accent-soft hover:shadow-[0_2px_0_var(--color-accent)]"
-          onMouseEnter={(e) => mode === "hover" && showTip(w, e.currentTarget)}
-          onMouseLeave={hideTip}
+          data-word
+          onPointerEnter={(e) => e.pointerType === "mouse" && mode === "hover" && showTip(w, e.currentTarget)}
+          onPointerLeave={(e) => e.pointerType === "mouse" && hideTip()}
           onClick={(e) => {
             if (window.getSelection()?.toString()) return; // user is selecting text
             e.stopPropagation();
-            hideTip();
-            openWord(w.text);
+            if (lastPointer === "mouse" || (tip?.pinned && tip.word.text === w.text)) {
+              setTip(null);
+              openWord(w.text);
+            } else {
+              showTip(w, e.currentTarget, true);
+            }
           }}
         >
           {mode === "always"
@@ -109,6 +116,7 @@ export function Ruby({ text, reading, className }: { text: string; reading?: str
 interface Tip {
   word: Word;
   rect: DOMRect;
+  pinned?: boolean; // opened by a tap: stays until dismissed, and is interactive
 }
 
 let tip: Tip | null = null;
@@ -119,9 +127,9 @@ const setTip = (t: Tip | null) => {
   tipListeners.forEach((l) => l());
 };
 
-function showTip(word: Word, el: HTMLElement) {
+function showTip(word: Word, el: HTMLElement, pinned = false) {
   clearTimeout(hideTimer);
-  setTip({ word, rect: el.getBoundingClientRect() });
+  setTip({ word, rect: el.getBoundingClientRect(), pinned });
 }
 
 function hideTip() {
@@ -130,6 +138,19 @@ function hideTip() {
 }
 
 window.addEventListener("scroll", () => setTip(null), { passive: true });
+
+// The pointer behind the next click ("mouse", "touch" or "pen"), so a tap can pin the
+// tooltip instead of navigating. Pressing anywhere outside a pinned tooltip (or a word,
+// which handles its own click) dismisses it.
+let lastPointer = "mouse";
+document.addEventListener(
+  "pointerdown",
+  (e) => {
+    lastPointer = e.pointerType;
+    if (tip?.pinned && !(e.target as HTMLElement).closest("[data-tip], [data-word]")) setTip(null);
+  },
+  true,
+);
 
 export function Tooltip() {
   const t = useSyncExternalStore(
@@ -148,16 +169,29 @@ export function Tooltip() {
   }, [t?.word.text]);
   const { ref, style } = useFloating<HTMLDivElement>(t?.rect ?? null);
   if (!t) return null;
-  const { word } = t;
-  const body: ReactNode = gloss?.gloss ?? (gloss ? <em>not in dictionary — click to look up</em> : "…");
+  const { word, pinned } = t;
+  const missing = pinned ? "not in dictionary" : "not in dictionary — click to look up";
+  const body: ReactNode = gloss?.gloss ?? (gloss ? <em>{missing}</em> : "…");
   return (
     <div
-      className="pointer-events-none fixed z-50 max-w-[min(320px,calc(100vw-16px))] rounded-lg border border-pop-border bg-pop px-2.5 py-1.5 text-[13px]/[1.4] text-pop-fg shadow-[0_6px_20px_rgb(0_0_0/.2)]"
+      data-tip
+      className={`fixed z-50 max-w-[min(320px,calc(100vw-16px))] rounded-lg border border-pop-border bg-pop px-2.5 py-1.5 text-[13px]/[1.4] text-pop-fg shadow-[0_6px_20px_rgb(0_0_0/.2)] ${pinned ? "" : "pointer-events-none"}`}
       ref={ref}
       style={style}
     >
       <div className="text-base font-semibold">{word.pinyin.join(" ")}</div>
       <div className="opacity-85">{body}</div>
+      {pinned && (
+        <button
+          className="mt-1.5 rounded-md bg-accent px-2.5 py-1 text-xs font-medium text-white"
+          onClick={() => {
+            setTip(null);
+            openWord(word.text);
+          }}
+        >
+          Look up
+        </button>
+      )}
     </div>
   );
 }

@@ -11,21 +11,41 @@ export function SelectionPopover() {
   const { ref, style } = useFloating<HTMLDivElement>(sel?.rect ?? null);
 
   useEffect(() => {
-    const onUp = (e: MouseEvent) => {
-      if ((e.target as HTMLElement).closest("[data-sel-pop], input, select, textarea")) return;
-      // Let the browser finish updating the selection first.
-      setTimeout(() => {
-        const s = window.getSelection();
-        const text = s?.toString().trim() ?? "";
-        if (!s || !text || text.length > 500) return setSel(null);
-        setSel({ text, rect: s.getRangeAt(0).getBoundingClientRect() });
-      });
+    // Driven by selectionchange so touch selections (long-press, drag handles) count too.
+    // While a mouse button is held the selection is still being dragged out, so wait for
+    // the release; otherwise wait for the selection to settle.
+    let dragging = false;
+    let timer: number | undefined;
+    const update = () => {
+      clearTimeout(timer);
+      if (dragging || document.activeElement?.closest("input, select, textarea")) return;
+      const s = window.getSelection();
+      const text = s?.toString().trim() ?? "";
+      if (!s || !text || text.length > 500) return setSel(null);
+      setSel({ text, rect: s.getRangeAt(0).getBoundingClientRect() });
+    };
+    const onChange = () => {
+      clearTimeout(timer);
+      timer = window.setTimeout(update, 250);
+    };
+    const onDown = (e: PointerEvent) => {
+      if (e.pointerType === "mouse" && !(e.target as HTMLElement).closest("[data-sel-pop]")) dragging = true;
+    };
+    const onUp = () => {
+      if (!dragging) return;
+      dragging = false;
+      setTimeout(update); // let the browser finish updating the selection first
     };
     const clear = () => setSel(null);
-    document.addEventListener("mouseup", onUp);
+    document.addEventListener("selectionchange", onChange);
+    document.addEventListener("pointerdown", onDown);
+    document.addEventListener("pointerup", onUp);
     window.addEventListener("scroll", clear, { passive: true });
     return () => {
-      document.removeEventListener("mouseup", onUp);
+      clearTimeout(timer);
+      document.removeEventListener("selectionchange", onChange);
+      document.removeEventListener("pointerdown", onDown);
+      document.removeEventListener("pointerup", onUp);
       window.removeEventListener("scroll", clear);
     };
   }, []);
