@@ -194,7 +194,8 @@ h4 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: v
 .zh-word:hover { background: var(--accent-soft); box-shadow: 0 2px 0 var(--accent); }
 .zh-char { cursor: pointer; }
 .zh-char:hover { color: var(--accent); }
-ruby rt { font-family: var(--sans); font-size: .5em; color: var(--accent); font-weight: 500; }
+ruby rt { font-family: var(--sans); font-size: .5em; color: var(--accent); font-weight: 500; user-select: none; }
+ruby rt::before { content: attr(data-py); }
 
 .tooltip {
   position: fixed; z-index: 50; transform: translate(-50%, -100%); pointer-events: none;

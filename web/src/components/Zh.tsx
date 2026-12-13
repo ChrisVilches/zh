@@ -64,7 +64,7 @@ function HanRun({ run }: { run: string }) {
             ? [...w.text].map((c, j) => (
                 <ruby key={j}>
                   {c}
-                  <rt>{w.pinyin[j]}</rt>
+                  <Rt py={w.pinyin[j]} />
                 </ruby>
               ))
             : w.text}
@@ -72,6 +72,15 @@ function HanRun({ run }: { run: string }) {
       ))}
     </>
   );
+}
+
+/**
+ * Ruby annotation whose text is drawn by CSS (rt::before { content: attr(data-py) }).
+ * Generated content is never part of a selection, so copying 我的猫 yields "我的猫",
+ * not "我wǒ的de猫māo".
+ */
+function Rt({ py }: { py: string }) {
+  return <rt data-py={py} />;
 }
 
 /** Large headword with pinyin always shown above it, regardless of the global mode. */
@@ -87,7 +96,7 @@ export function Ruby({ text, reading, className }: { text: string; reading?: str
       {[...text].map((c, i) => (
         <ruby key={i} onClick={() => HAN.test(c) && openWord(c)} className={HAN.test(c) ? "zh-char" : undefined}>
           {c}
-          <rt>{HAN.test(c) ? py[i] : ""}</rt>
+          <Rt py={HAN.test(c) ? py[i] : ""} />
         </ruby>
       ))}
     </span>
