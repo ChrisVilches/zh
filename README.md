@@ -17,7 +17,7 @@ Env (server): `ZH_BASE_URL` (default `https://api.deepseek.com`; any OpenAI-comp
    Passing `kind` forces the struct type and skips classification. Navigation uses this: clicking a word always opens a `word`/`hanzi` entry, ↗ on a sentence opens `zh_text`, and so on.
 2. **Base struct.** The LLM fills the kind's base schema. It runs in JSON mode with the JSON Schema in the prompt, the output is validated with zod, and validation errors are sent back for up to 3 attempts. Local data is attached alongside it and is also given to the LLM as context. This local data needs no LLM: CC-CEDICT entries, per-character readings (pinyin-pro), and jieba tokens with POS tags.
 3. **Sections ("pimping").** Each kind has extra sections (synonyms, examples, collocations, usage, character breakdown, pronunciation, related words, paraphrases, grammar in depth, …). The UI loads one when you open it with `POST /api/section`. ☆ pins a section so it loads automatically for every entry of that kind.
-4. **Caching.** Every LLM result is stored in `server/data/cache.sqlite`, and the client also caches in memory. The URL holds `?q=&k=`, so browser back/forward walk the navigation stack instantly. Bump `CACHE_VERSION` in `server/src/index.ts` after changing prompts or schemas.
+4. **Caching.** Every LLM result is stored in `server/data/cache.sqlite`, and the client also caches in memory. The URL holds `?q=&k=`, so browser back/forward walk the navigation stack instantly. Bump `CACHE_VERSION` in `server/src/index.ts` after changing prompts or schemas. To clear the cache, run `npm run clear-cache` (everything) or `npm run clear-cache -- 学习` (one query); it is safe while the server runs.
 
 ## Reading help everywhere
 

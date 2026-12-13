@@ -31,3 +31,17 @@ export async function cached<T>(key: string, compute: () => Promise<T>, refresh 
   inflight.set(key, p);
   return p;
 }
+
+/**
+ * Deletes cached entries and returns how many were removed. With `query`, only that
+ * query's entries go (its classification, base entries for every kind, and sections),
+ * since every key ends in `|<query>`.
+ */
+export function clearCache(query?: string): number {
+  if (query === undefined) return Number(db.prepare("DELETE FROM cache").run().changes);
+  const keys = (db.prepare("SELECT key FROM cache").all() as { key: string }[])
+    .map((r) => r.key)
+    .filter((k) => k.endsWith(`|${query}`));
+  for (const k of keys) delStmt.run(k);
+  return keys.length;
+}

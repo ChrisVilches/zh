@@ -7,7 +7,8 @@
   ],
   "scripts": {
     "dev": "concurrently -k -n server,web -c red,blue \"npm run dev -w server\" \"npm run dev -w web\"",
-    "setup": "npm install && npm run fetch-cedict -w server"
+    "setup": "npm install && npm run fetch-cedict -w server",
+    "clear-cache": "npm run clear-cache -w server --"
   },
   "devDependencies": {
     "concurrently": "^10.1.0"
