@@ -23,6 +23,11 @@ const TAG_LABELS: Record<string, string> = {
   x: "punctuation/other", w: "punctuation", eng: "foreign", k: "suffix", h: "prefix", g: "morpheme",
 };
 
+/** Word boundaries only, for clients whose Intl.Segmenter can't split Chinese (see web Zh.tsx). */
+export function segment(text: string): string[] {
+  return jieba.cut(text);
+}
+
 export function tokenize(text: string): Token[] {
   // Pinyin over the whole text so polyphones get context-aware readings (了 le vs liǎo).
   const chars = pinyin(text, { type: "all" });

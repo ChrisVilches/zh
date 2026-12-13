@@ -1,6 +1,6 @@
 import { memo, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import { pinyin } from "pinyin-pro";
-import { fetchGloss, type Gloss } from "../api.ts";
+import { fetchGloss, fetchSegments, peekSegments, type Gloss } from "../api.ts";
 import { useFloating } from "./floating.ts";
 import { openWord } from "../nav.ts";
 import { useSettings } from "../settings.ts";
@@ -9,8 +9,9 @@ import { useSettings } from "../settings.ts";
 //   - hover: tooltip with pinyin + CC-CEDICT gloss (or ruby pinyin above every character)
 //   - click: navigate to that word's entry
 //   - tap (touch has no hover): pin the tooltip with a "Look up" button that opens it
-// Word boundaries come from the browser's ICU segmenter, pinyin from pinyin-pro over the
-// whole run so polyphones (行, 长, 重...) get context-aware readings.
+// Word boundaries come from the browser's ICU segmenter (or the server's jieba when the
+// browser can't segment Chinese, see below), pinyin from pinyin-pro over the whole run so
+// polyphones (行, 长, 重...) get context-aware readings.
 // TODO(audio): entry headwords/sentences have a SpeakButton (server TTS); consider adding
 // one to this tooltip too (it is pointer-events: none today, so it would need a hover delay).
 
@@ -18,21 +19,67 @@ const HAN_RUN = /(\p{Script=Han}+)/u;
 const HAN = /\p{Script=Han}/u;
 const segmenter = new Intl.Segmenter("zh", { granularity: "word" });
 
+// Segmenting Chinese into words needs ICU's CJK dictionary, which some builds leave out to
+// save space (Chrome on Android does). Without it, the segmenter falls back to one word per
+// character, so 休息吧 becomes 休|息|吧 instead of 休息|吧.
+//
+// Nothing exposes "is the dictionary there?", so we test the behaviour directly: segment a
+// fixed probe whose correct split we know and compare. The probe is hardcoded on purpose,
+// since a feature test needs an input with a known answer; it isn't special otherwise, it
+// just has to contain a multi-character word, split unambiguously, and use words any
+// dictionary has. Checking real text instead ("did a run come back as all single
+// characters?") can't tell a missing dictionary from text that really is single-character
+// words (我是你), and would have to be re-decided for every run; this answers once, at load.
+const SEGMENTER_PROBE = "休息吧";
+const SEGMENTER_PROBE_WORDS = "休息|吧";
+const segmenterKnowsWords =
+  [...segmenter.segment(SEGMENTER_PROBE)].map((s) => s.segment).join("|") === SEGMENTER_PROBE_WORDS;
+
 interface Word {
   text: string;
   pinyin: string[]; // one per character
 }
 
-function analyse(run: string): Word[] {
+function localSegments(run: string): string[] {
+  return [...segmenter.segment(run)].map((s) => s.segment);
+}
+
+function analyse(run: string, segments: string[]): Word[] {
   const py = pinyin(run, { type: "array" });
   const out: Word[] = [];
   let i = 0;
-  for (const { segment } of segmenter.segment(run)) {
+  for (const segment of segments) {
     const len = [...segment].length;
     out.push({ text: segment, pinyin: py.slice(i, i + len) });
     i += len;
   }
   return out;
+}
+
+/**
+ * The run split into words. When the browser can't segment Chinese, renders the
+ * one-character fallback first and swaps in the server's (jieba) words once they arrive,
+ * so text never waits on the network to appear.
+ */
+function useWords(run: string): Word[] {
+  const needsServer = !segmenterKnowsWords && [...run].length > 1;
+  const [remote, setRemote] = useState<{ run: string; segments: string[] } | null>(null);
+  useEffect(() => {
+    if (!needsServer) return;
+    let alive = true;
+    fetchSegments(run).then(
+      (segments) => alive && setRemote({ run, segments }),
+      () => {}, // keep the per-character fallback
+    );
+    return () => {
+      alive = false;
+    };
+  }, [run, needsServer]);
+  return useMemo(() => {
+    const server = needsServer ? (peekSegments(run) ?? (remote?.run === run ? remote.segments : undefined)) : undefined;
+    // Only trust a server split that covers the run exactly (the endpoint truncates long input).
+    return analyse(run, server?.join("") === run ? server : localSegments(run));
+  }, [run, needsServer, remote]);
 }
 
 export const T = memo(function T({ children, className }: { children: string; className?: string }) {
@@ -45,7 +92,7 @@ export const T = memo(function T({ children, className }: { children: string; cl
 });
 
 function HanRun({ run }: { run: string }) {
-  const words = useMemo(() => analyse(run), [run]);
+  const words = useWords(run);
   const { pinyin: mode } = useSettings();
   return (
     <>

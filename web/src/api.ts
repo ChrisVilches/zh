@@ -50,6 +50,41 @@ export interface Gloss {
   gloss: string | null;
 }
 
+// Word segmentation from the server (jieba), used only when the browser can't segment
+// Chinese itself (see Zh.tsx). A page has one run of Chinese per sentence, label, pill...,
+// and they all mount in the same render, so requests made in the same tick are sent
+// together as one POST instead of dozens of GETs.
+const segments = new Map<string, Promise<string[]>>();
+const segmented = new Map<string, string[]>(); // resolved ones, readable synchronously
+let pendingRuns: { run: string; resolve: (words: string[]) => void; reject: (err: unknown) => void }[] = [];
+
+/** Already-fetched segmentation, so revisited text renders with words straight away. */
+export function peekSegments(run: string): string[] | undefined {
+  return segmented.get(run);
+}
+
+export function fetchSegments(run: string): Promise<string[]> {
+  let p = segments.get(run);
+  if (!p) {
+    p = new Promise<string[]>((resolve, reject) => {
+      if (!pendingRuns.length) setTimeout(flushSegments);
+      pendingRuns.push({ run, resolve, reject });
+    });
+    p.then((words) => segmented.set(run, words), () => segments.delete(run));
+    segments.set(run, p);
+  }
+  return p;
+}
+
+function flushSegments() {
+  const batch = pendingRuns;
+  pendingRuns = [];
+  post<string[][]>("/api/segment", { runs: batch.map((b) => b.run) }).then(
+    (res) => batch.forEach((b, i) => b.resolve(res[i])),
+    (err) => batch.forEach((b) => b.reject(err)),
+  );
+}
+
 export function fetchGloss(word: string): Promise<Gloss> {
   let p = glosses.get(word);
   if (!p) {

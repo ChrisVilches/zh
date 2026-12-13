@@ -7,7 +7,7 @@ import { hasWord, loadCedict, lookup, shortGloss } from "./cedict.ts";
 import { loadKanjidic, scriptRow } from "./japanese.ts";
 import { generate, LlmError } from "./llm.ts";
 import { speech, ttsEnabled, TtsUnavailableError } from "./tts.ts";
-import { isAllHan, isHan, tokenize, wordLocal } from "./nlp.ts";
+import { isAllHan, isHan, segment, tokenize, wordLocal } from "./nlp.ts";
 import { basePrompt, classifyPrompt, sectionPrompt } from "./prompts.ts";
 import { BASES, Classification, KINDS, SECTIONS, type Bases, type Entry, type Kind, type Local, type ScriptRow } from "./schemas.ts";
 
@@ -134,6 +134,14 @@ app.get("/api/tts", async (req, res) => {
 
 app.get("/api/tokenize", (req, res) => {
   res.json(tokenize(String(req.query.text ?? "").slice(0, 2000)));
+});
+
+// Word boundaries for many runs of Chinese at once: the web client batches every run on
+// screen into one request when the browser can't segment Chinese itself.
+app.post("/api/segment", (req, res) => {
+  const runs = req.body?.runs;
+  if (!Array.isArray(runs) || runs.length > 1000) return res.status(400).json({ error: "Bad request" });
+  res.json(runs.map((r) => segment(String(r).slice(0, 2000))));
 });
 
 app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
