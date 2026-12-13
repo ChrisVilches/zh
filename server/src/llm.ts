@@ -11,7 +11,8 @@ const MODEL = process.env.ZH_MODEL ?? "deepseek-chat";
 const MAX_ATTEMPTS = 3;
 
 const SYSTEM = `You are an expert teacher of Mandarin Chinese building entries for a learner's study dictionary.
-The learner is an English speaker studying Mandarin.
+The learner is an English speaker studying Mandarin who also understands Japanese, so comparisons with
+Japanese (shared kanji, same or different meanings, false friends) are helpful where relevant.
 
 Rules:
 - Use simplified characters and standard Mainland Putonghua unless asked otherwise.

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { navigate, openWord } from "../nav.ts";
 import type { CharLocal, DictEntry, EntryOf, Sections, Token } from "../types.ts";
 import { Badge, Card, Example, Markdown, Pos, Section, WordChip } from "../components/ui.tsx";
+import { JapaneseCard, ScriptLine } from "../components/Scripts.tsx";
 import { Ruby, T } from "../components/Zh.tsx";
 import * as V from "./sectionViews.tsx";
 
@@ -18,7 +19,7 @@ export function WordEntry({ entry }: { entry: EntryOf<"word"> }) {
         <Ruby className="headword" text={b.headword} reading={b.pinyin} />
         <div className="head-meta">
           <div className="head-pinyin">{b.pinyin}</div>
-          {b.traditional !== b.headword && <div className="muted">Traditional <T>{b.traditional}</T></div>}
+          {local.scripts ? <ScriptLine rows={local.scripts} /> : b.traditional !== b.headword && <div className="muted">Traditional <T>{b.traditional}</T></div>}
           <div className="head-gloss">{b.gloss_en}</div>
           <div className="badges">
             {[...new Set(b.senses.map((s) => s.pos))].map((p) => <Pos key={p} pos={p} />)}
@@ -41,6 +42,8 @@ export function WordEntry({ entry }: { entry: EntryOf<"word"> }) {
         </ol>
         {b.notes && <p className="notes"><T>{b.notes}</T></p>}
       </Card>
+
+      {local.scripts && <JapaneseCard rows={local.scripts} word={b.japanese} />}
 
       {local.word && <LocalWordCard dict={local.word.dict} chars={local.word.chars} />}
 
@@ -95,7 +98,7 @@ export function HanziEntry({ entry }: { entry: EntryOf<"hanzi"> }) {
         <div className="hanzi-hero">{b.char}</div>
         <div className="head-meta">
           <div className="head-pinyin">{b.readings.map((r) => r.pinyin).join(" · ")}</div>
-          {b.traditional !== b.char && <div className="muted">Traditional <T>{b.traditional}</T></div>}
+          {local.scripts ? <ScriptLine rows={local.scripts} /> : b.traditional !== b.char && <div className="muted">Traditional <T>{b.traditional}</T></div>}
           <div className="head-gloss">{b.gloss_en}</div>
           <div className="badges">
             <Badge>radical <T>{b.radical}</T> {b.radical_meaning}</Badge>
@@ -125,6 +128,8 @@ export function HanziEntry({ entry }: { entry: EntryOf<"hanzi"> }) {
         </div>
         <p><T>{b.etymology}</T></p>
       </Card>
+
+      {local.scripts && <JapaneseCard rows={local.scripts} note={b.japanese_note} />}
 
       {local.word && <LocalWordCard dict={local.word.dict} chars={[]} />}
 

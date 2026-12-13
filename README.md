@@ -3,7 +3,7 @@
 Type anything (a word, a character, a sentence, English, a grammar pattern, or a free question) and get a study entry for it.
 
 ```sh
-npm run setup        # install deps + download CC-CEDICT into server/data/
+npm run setup        # install deps + download CC-CEDICT and KANJIDIC2 into server/data/
 export DEEPSEEK_API_KEY=...    # or ZH_API_KEY for another OpenAI-compatible provider
 npm run dev          # server on :8787, web on http://localhost:5173
 ```
@@ -27,6 +27,16 @@ All Chinese text on the page, including LLM output, goes through `<T>` (`web/src
 - Click a word to open it. Select any text to get a popover: Look up / Word / Sentence / EN→ZH / Ask.
 - Press `/` to focus the prompt.
 
+## Japanese comparison
+
+Word and character entries show the simplified, traditional and Japanese (shinjitai) spellings side by side (`server/src/japanese.ts`). This is deterministic:
+- **Traditional forms:** from CC-CEDICT. All of them are listed, so 发 shows both 發 and 髮.
+- **Japanese forms:** the traditional form mapped through the kyūjitai→shinjitai table (學→学, 氣→気).
+- **Readings:** on/kun readings, meanings and jōyō grade come from KANJIDIC2. A character missing there is marked as not used in Japanese.
+- **Word-level notes:** the LLM adds the closest Japanese word, whether it is a false friend (手纸 vs 手紙), and usage notes.
+
+Each row is tagged `lang="zh-Hans"`, `"zh-Hant"` or `"ja"` with matching Noto fonts, so the glyph differences between regions actually show.
+
 ## Adding a section
 
 1. Add a schema and an instruction to `SECTIONS[kind]` in `server/src/schemas.ts`.
@@ -36,4 +46,4 @@ All Chinese text on the page, including LLM output, goes through `<T>` (`web/src
 - Audio pronunciation (see the TODO in `web/src/components/Zh.tsx`).
 - Example-sentence pinyin is computed with pinyin-pro and can occasionally misread polyphones. Headwords use the LLM/dictionary reading.
 
-Dictionary data: [CC-CEDICT](https://cc-cedict.org/) (CC BY-SA 4.0).
+Dictionary data: [CC-CEDICT](https://cc-cedict.org/) (CC BY-SA 4.0), [KANJIDIC2](https://www.edrdg.org/wiki/index.php/KANJIDIC_Project) (EDRDG, CC BY-SA 4.0), kyūjitai→shinjitai table from [kyujitai](https://github.com/hakatashi/kyujitai.js) (MIT).

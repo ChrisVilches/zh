@@ -52,6 +52,16 @@ export const WordBase = z.object({
   frequency: z.enum(["very common", "common", "uncommon", "rare"]),
   hsk: z.string().nullable().describe("Approximate HSK level (e.g. 'HSK 3') or null"),
   notes: z.string().describe("Short usage notes in English; empty string if none"),
+  japanese: z
+    .object({
+      word: z.string().nullable().describe("The closest Japanese word as normally written in Japanese (shinjitai kanji/kana), or null if none"),
+      reading: z.string().nullable().describe("Its reading in hiragana, or null"),
+      relation: z
+        .enum(["same", "similar", "different", "not used"])
+        .describe("same: same word & meaning in Japanese; similar: overlapping meaning or usage; different: false friend; not used: no such word in Japanese"),
+      note: z.string().describe("For a learner who knows Japanese: how the Chinese and Japanese words compare (meaning, nuance, register, false-friend traps)"),
+    })
+    .describe("Comparison with Japanese for a learner who also knows Japanese"),
 });
 
 export const HanziBase = z.object({
@@ -72,6 +82,9 @@ export const HanziBase = z.object({
   structure: z.string().describe("e.g. 左右结构, 上下结构, 独体字"),
   stroke_count: z.number(),
   etymology: z.string().describe("Brief, accurate origin of the character; say so if uncertain"),
+  japanese_note: z
+    .string()
+    .describe("For a learner who knows Japanese: the Japanese form of this character and how its meanings/usage compare; say if it is not used in Japanese"),
 });
 
 export const ZhTextBase = z.object({
@@ -298,9 +311,29 @@ export interface Token {
 }
 
 /** Deterministic data computed locally (dictionary, tokenizer), no LLM involved. */
+/** KANJIDIC2 data for a character as used in Japanese. */
+export interface KanjiInfo {
+  on: string[]; // katakana
+  kun: string[]; // hiragana, "." marks okurigana
+  meanings: string[];
+  grade: number | null; // 1-6 kyōiku, 8 other jōyō, 9-10 jinmeiyō
+  jlpt: number | null; // old 4-level JLPT
+}
+
+/** One spelling of the headword in simplified, traditional and Japanese forms. */
+export interface ScriptRow {
+  simplified: string;
+  traditional: string;
+  japanese: string;
+  /** Per-character alignment (empty if simplified and traditional differ in length). */
+  chars: { simplified: string; traditional: string; japanese: string; kanji: KanjiInfo | null }[];
+}
+
 export interface Local {
   word?: WordLocal;
   tokens?: Token[];
+  /** Several rows when one simplified form has multiple traditional forms (发 → 發 / 髮). */
+  scripts?: ScriptRow[];
 }
 
 export type Entry = { [K in Kind]: { kind: K; query: string; local: Local; base: Bases[K] } }[Kind];

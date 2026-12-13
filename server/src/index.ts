@@ -1,20 +1,36 @@
 import express, { type NextFunction, type Request, type Response } from "express";
 import { pinyin } from "pinyin-pro";
 import { cached } from "./cache.ts";
-import { hasWord, loadCedict, shortGloss } from "./cedict.ts";
+import { createHash } from "node:crypto";
+import { z } from "zod";
+import { hasWord, loadCedict, lookup, shortGloss } from "./cedict.ts";
+import { loadKanjidic, scriptRow } from "./japanese.ts";
 import { generate, LlmError } from "./llm.ts";
 import { isAllHan, isHan, tokenize, wordLocal } from "./nlp.ts";
 import { basePrompt, classifyPrompt, sectionPrompt } from "./prompts.ts";
-import type { z } from "zod";
-import { BASES, Classification, KINDS, SECTIONS, type Entry, type Kind, type Local } from "./schemas.ts";
+import { BASES, Classification, KINDS, SECTIONS, type Bases, type Entry, type Kind, type Local, type ScriptRow } from "./schemas.ts";
 
-// Bump to invalidate cached LLM output after changing prompts or schemas.
+// Bump to invalidate cached LLM output after changing prompts. Schema changes are picked up
+// automatically: each cache key includes a short hash of the schema it was generated with.
 const CACHE_VERSION = "v1";
 const PORT = Number(process.env.PORT ?? 8787);
 
 const t0 = Date.now();
 const n = loadCedict();
 console.log(`[cedict] ${n} entries loaded in ${Date.now() - t0}ms`);
+const t1 = Date.now();
+const k = loadKanjidic();
+console.log(`[kanjidic] ${k} kanji loaded in ${Date.now() - t1}ms`);
+
+const schemaTags = new WeakMap<z.ZodType, string>();
+function schemaTag(schema: z.ZodType): string {
+  let tag = schemaTags.get(schema);
+  if (!tag) {
+    tag = createHash("sha1").update(JSON.stringify(z.toJSONSchema(schema))).digest("hex").slice(0, 8);
+    schemaTags.set(schema, tag);
+  }
+  return tag;
+}
 
 async function classify(q: string): Promise<{ kind: Kind; query: string }> {
   // Cheap deterministic cases first; only ambiguous input goes to the LLM.
@@ -35,13 +51,32 @@ function computeLocal(kind: Kind, query: string): Local {
   }
 }
 
+/**
+ * Simplified / traditional / Japanese spellings. CC-CEDICT decides the traditional forms when
+ * it knows the word (every distinct one, e.g. 发 → 發, 髮); otherwise the LLM's traditional form.
+ */
+function scriptRows(kind: "word" | "hanzi", query: string, base: Bases["word"] | Bases["hanzi"]): ScriptRow[] {
+  const pairs = new Set(lookup(query).map((e) => `${e.simplified}|${e.traditional}`));
+  if (pairs.size) {
+    return [...pairs].slice(0, 4).map((pair) => {
+      const [simplified, traditional] = pair.split("|");
+      return scriptRow(simplified, traditional);
+    });
+  }
+  const simplified = kind === "hanzi" ? (base as Bases["hanzi"]).char : (base as Bases["word"]).headword;
+  // The LLM may list alternatives ("發/髮"); keep the first.
+  const traditional = base.traditional.split(/[/,、，;\s]+/)[0] || simplified;
+  return [scriptRow(simplified, traditional)];
+}
+
 async function getEntry(kind: Kind, query: string, refresh = false): Promise<Entry> {
   const local = computeLocal(kind, query);
   const base = await cached(
-    `${CACHE_VERSION}|base|${kind}|${query}`,
+    `${CACHE_VERSION}|base|${kind}|${schemaTag(BASES[kind])}|${query}`,
     () => generate(BASES[kind], basePrompt(kind, query, local)),
     refresh,
   );
+  if (kind === "word" || kind === "hanzi") local.scripts = scriptRows(kind, query, base as Bases["word"] | Bases["hanzi"]);
   return { kind, query, local, base } as Entry;
 }
 
@@ -69,7 +104,7 @@ app.post("/api/section", async (req, res) => {
   if (!def) return res.status(400).json({ error: `Unknown section ${kind}/${section}` });
   const entry = await getEntry(kind, query);
   const data = await cached(
-    `${CACHE_VERSION}|section|${kind}|${section}|${query}`,
+    `${CACHE_VERSION}|section|${kind}|${section}|${schemaTag(def.schema)}|${query}`,
     () => generate(def.schema, sectionPrompt(kind, query, def.instruction, entry.base)),
     Boolean(refresh),
   );

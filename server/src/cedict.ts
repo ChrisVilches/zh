@@ -20,7 +20,7 @@ const LINE_RE = /^(\S+) (\S+) \[([^\]]*)\] \/(.*)\/$/;
 
 export function loadCedict(): number {
   if (!fs.existsSync(CEDICT_PATH)) {
-    console.warn(`[cedict] ${CEDICT_PATH} missing; run \`npm run fetch-cedict\`. Continuing without dictionary.`);
+    console.warn(`[cedict] ${CEDICT_PATH} missing; run \`npm run fetch-data\`. Continuing without dictionary.`);
     return 0;
   }
   let count = 0;
