@@ -61,8 +61,8 @@ h4 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: v
 
 /* ---- home ---- */
 .home { text-align: center; padding-top: 10vh; }
-.home-title { font: 900 88px/1 var(--zh); margin: 0; color: var(--accent); }
-.home-title span { font: 400 22px var(--sans); color: var(--muted); vertical-align: middle; }
+.home-title { display: inline-flex; align-items: center; gap: 18px; font: 600 72px/1 var(--sans); letter-spacing: -.03em; margin: 0; color: var(--ink); }
+.home-seal { display: grid; place-items: center; width: 88px; height: 88px; border-radius: 12px; background: var(--accent); color: #fff; font: 900 60px/1 var(--zh); letter-spacing: 0; }
 .home-sub { max-width: 560px; margin: 18px auto 28px; color: var(--muted); }
 .home-h { margin: 36px 0 10px; font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
 .follow-ups { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 16px 0; }

@@ -46,7 +46,7 @@ function TopBar() {
 
   return (
     <header className="topbar">
-      <button className="logo" onClick={() => navigate("")} title="Home">查</button>
+      <button className="logo" onClick={() => navigate("")} title="Home">中</button>
       <form
         className="search"
         onSubmit={(e) => {
@@ -155,7 +155,7 @@ function Home() {
   const history = getHistory();
   return (
     <div className="home">
-      <h1 className="home-title">查 <span>chá</span></h1>
+      <h1 className="home-title"><span className="home-seal">中</span>zh</h1>
       <p className="home-sub">
         Type a word, a character, a sentence, English, a grammar pattern, or just ask a question.
         Hover any Chinese for pinyin, click it to look it up, or select text to query it.

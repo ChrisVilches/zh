@@ -1,4 +1,4 @@
-# 查 chá — Chinese study prompt
+# zh — Chinese study prompt
 
 Type anything (a word, a character, a sentence, English, a grammar pattern, or a free question) and get a study entry for it.
 
