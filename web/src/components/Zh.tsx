@@ -225,7 +225,11 @@ export function Tooltip() {
       ref={ref}
       style={style}
     >
-      <div className="text-base font-semibold">{word.pinyin.join(" ")}</div>
+      <div className="text-base font-semibold">
+        {/* A tap leaves no hover highlight on the word, so name it here. */}
+        {pinned && <span className="mr-2 font-zh text-xl font-normal">{word.text}</span>}
+        {word.pinyin.join(" ")}
+      </div>
       <div className="opacity-85">{body}</div>
       {pinned && (
         <button
