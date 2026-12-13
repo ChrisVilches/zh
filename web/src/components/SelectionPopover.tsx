@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
 import { navigate } from "../nav.ts";
 import type { Kind } from "../types.ts";
+import { useFloating } from "./floating.ts";
 
 /** Select any text on the page to send it to the prompt, optionally forcing the kind. */
 export function SelectionPopover() {
-  const [sel, setSel] = useState<{ text: string; x: number; y: number } | null>(null);
+  const [sel, setSel] = useState<{ text: string; rect: DOMRect } | null>(null);
+  const { ref, style } = useFloating<HTMLDivElement>(sel?.rect ?? null);
 
   useEffect(() => {
     const onUp = (e: MouseEvent) => {
@@ -14,8 +16,7 @@ export function SelectionPopover() {
         const s = window.getSelection();
         const text = s?.toString().trim() ?? "";
         if (!s || !text || text.length > 500) return setSel(null);
-        const rect = s.getRangeAt(0).getBoundingClientRect();
-        setSel({ text, x: rect.left + rect.width / 2, y: rect.top });
+        setSel({ text, rect: s.getRangeAt(0).getBoundingClientRect() });
       });
     };
     const clear = () => setSel(null);
@@ -34,7 +35,7 @@ export function SelectionPopover() {
     setSel(null);
   };
   return (
-    <div className="sel-pop" style={{ left: sel.x, top: sel.y }} onMouseDown={(e) => e.preventDefault()}>
+    <div className="sel-pop" ref={ref} style={style} onMouseDown={(e) => e.preventDefault()}>
       <button onClick={() => go()}>Look up</button>
       <button onClick={() => go("word")}>Word</button>
       <button onClick={() => go("zh_text")}>Sentence</button>

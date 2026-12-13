@@ -1,6 +1,7 @@
 import { memo, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import { pinyin } from "pinyin-pro";
 import { fetchGloss, type Gloss } from "../api.ts";
+import { useFloating } from "./floating.ts";
 import { openWord } from "../nav.ts";
 import { useSettings } from "../settings.ts";
 
@@ -145,12 +146,12 @@ export function Tooltip() {
       alive = false;
     };
   }, [t?.word.text]);
+  const { ref, style } = useFloating<HTMLDivElement>(t?.rect ?? null);
   if (!t) return null;
-  const { rect, word } = t;
-  const style = { left: Math.max(8, rect.left + rect.width / 2), top: rect.top - 8 };
-  let body: ReactNode = gloss?.gloss ?? (gloss ? <em>not in dictionary — click to look up</em> : "…");
+  const { word } = t;
+  const body: ReactNode = gloss?.gloss ?? (gloss ? <em>not in dictionary — click to look up</em> : "…");
   return (
-    <div className="tooltip" style={style}>
+    <div className="tooltip" ref={ref} style={style}>
       <div className="tooltip-py">{word.pinyin.join(" ")}</div>
       <div className="tooltip-gloss">{body}</div>
     </div>
