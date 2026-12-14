@@ -256,7 +256,7 @@ function Inline({ text }: { text: string }) {
     const [, code, bold, italic] = m;
     out.push(
       code !== undefined
-        ? <code key={m.index} className="rounded bg-hover px-1 py-px"><T>{code}</T></code>
+        ? <code key={m.index} className="rounded bg-accent-soft px-1 py-px text-active-fg"><T>{code}</T></code>
         : bold !== undefined
           ? <strong key={m.index} className="font-semibold"><T>{bold}</T></strong>
           : <em key={m.index}><T>{italic}</T></em>,
