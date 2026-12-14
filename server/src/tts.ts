@@ -35,7 +35,10 @@ export function ttsEnabled(): boolean {
 /** MP3 audio for Mandarin `text` (simplified characters; Soniox doesn't support traditional). */
 export async function speech(text: string): Promise<Buffer> {
   if (!client) throw new TtsUnavailableError("Text-to-speech is not configured (set SONIOX_API_KEY).");
-  const input = STYLE ? `[${STYLE}] ${text}` : text;
+  // Without closing punctuation the model doesn't know the utterance is over, and a lone
+  // character tends to run on into invented syllables (厉 came out as 丽姐, 荔枝甄...).
+  const sentence = /\p{P}$/u.test(text) ? text : `${text}。`;
+  const input = STYLE ? `[${STYLE}] ${sentence}` : sentence;
   const key = createHash("sha1").update(JSON.stringify([MODEL, VOICE, SPEED, input])).digest("hex");
   const file = path.join(CACHE_DIR, `${key}.mp3`);
   if (fs.existsSync(file)) return fs.promises.readFile(file);
