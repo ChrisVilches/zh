@@ -196,7 +196,7 @@ export function Toggle<V extends string>({
   );
 }
 
-/** Minimal markdown: "## " headings, "- " / "1. " lists, **bold**. Every text node goes through <T>. */
+/** Minimal markdown: "## " headings, "- " / "1. " lists, **bold**, *italic*, `code`. Every text node goes through <T>. */
 export function Markdown({ text }: { text: string }) {
   const blocks: ReactNode[] = [];
   let list: { ordered: boolean; items: string[] } | null = null;
@@ -245,12 +245,26 @@ export function Markdown({ text }: { text: string }) {
   return <div className="[&>:last-child]:mb-0">{blocks}</div>;
 }
 
+/** `code`, **bold**, *italic*, in that priority; a lone "*" with a space after it stays literal. */
+const INLINE = /`([^`]+)`|\*\*(.+?)\*\*|\*(?!\s)(.+?)(?<!\s)\*/g;
+
 function Inline({ text }: { text: string }) {
-  return (
-    <>
-      {text.split(/\*\*(.+?)\*\*/g).map((part, i) => (i % 2 ? <strong key={i} className="font-semibold"><T>{part}</T></strong> : <T key={i}>{part}</T>))}
-    </>
-  );
+  const out: ReactNode[] = [];
+  let last = 0;
+  for (const m of text.matchAll(INLINE)) {
+    if (m.index > last) out.push(<T key={last}>{text.slice(last, m.index)}</T>);
+    const [, code, bold, italic] = m;
+    out.push(
+      code !== undefined
+        ? <code key={m.index} className="rounded bg-hover px-1 py-px"><T>{code}</T></code>
+        : bold !== undefined
+          ? <strong key={m.index} className="font-semibold"><T>{bold}</T></strong>
+          : <em key={m.index}><T>{italic}</T></em>,
+    );
+    last = m.index + m[0].length;
+  }
+  if (last < text.length) out.push(<T key={last}>{text.slice(last)}</T>);
+  return <>{out}</>;
 }
 
 /** Pulsing dot used as a loading indicator. */

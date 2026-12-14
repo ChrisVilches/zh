@@ -132,7 +132,7 @@ export const GrammarBase = z.object({
 export const QuestionBase = z.object({
   answer: z
     .string()
-    .describe("Answer in English with Chinese inline. Light markdown only: '## ' headings, '- ' bullets, **bold**"),
+    .describe("Answer in English with Chinese inline. Light markdown only: '## ' headings, '- ' bullets, **bold**, *italic*, `code`"),
   key_terms: z.array(WordRef),
   follow_ups: z.array(z.string()).describe("2-4 follow-up queries the learner might type next"),
 });
