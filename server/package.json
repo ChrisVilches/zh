@@ -8,6 +8,7 @@
     "dev": "tsx watch src/index.ts",
     "start": "tsx src/index.ts",
     "typecheck": "tsc --noEmit",
+    "test": "tsx --test src/*.test.ts",
     "fetch-data": "sh scripts/fetch-data.sh",
     "clear-cache": "tsx scripts/clear-cache.ts"
   },

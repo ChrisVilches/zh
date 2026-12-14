@@ -1,5 +1,5 @@
 import { memo, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
-import { pinyin } from "pinyin-pro";
+import { readWords } from "../../../server/src/readings.ts";
 import { fetchGloss, fetchSegments, peekSegments, type Gloss } from "../api.ts";
 import { DOCKED, pressedByTouch, useFloating } from "./floating.ts";
 import { openWord } from "../nav.ts";
@@ -10,8 +10,8 @@ import { useSettings } from "../settings.ts";
 //   - click: navigate to that word's entry
 //   - tap (touch has no hover): pin the tooltip with a "Look up" button that opens it
 // Word boundaries come from the browser's ICU segmenter (or the server's jieba when the
-// browser can't segment Chinese, see below), pinyin from pinyin-pro over the whole run so
-// polyphones (行, 长, 重...) get context-aware readings.
+// browser can't segment Chinese, see below), pinyin from the server's readings.ts over the
+// whole run so polyphones (行, 长, 重...) get context-aware readings.
 // TODO(audio): entry headwords/sentences have a SpeakButton (server TTS); consider adding
 // one to this tooltip too (it is pointer-events: none today, so it would need a hover delay).
 
@@ -45,19 +45,8 @@ function localSegments(run: string): string[] {
 }
 
 function analyse(run: string, segments: string[]): Word[] {
-  const py = pinyin(run, { type: "array" });
-  const out: Word[] = [];
-  let i = 0;
-  for (const segment of segments) {
-    const len = [...segment].length;
-    // pinyin-pro segments the run with its own dictionary and can match a word across our
-    // boundaries (学|生还|是 for 学生|还是, reading 还 as huán), so multi-character words
-    // get their own reading. Single characters keep the whole-run one, which needs the
-    // surrounding text (了 le vs liǎo).
-    out.push({ text: segment, pinyin: len > 1 ? pinyin(segment, { type: "array" }) : py.slice(i, i + len) });
-    i += len;
-  }
-  return out;
+  const readings = readWords(run, segments);
+  return segments.map((text, i) => ({ text, pinyin: readings[i] }));
 }
 
 /**
@@ -146,7 +135,7 @@ export function Ruby({ text, reading, className }: { text: string; reading?: str
   const py = useMemo(() => {
     // Prefer the authoritative reading (from the LLM/dictionary) when it lines up with the characters.
     const given = reading?.trim().split(/\s+/);
-    const auto = pinyin(text, { type: "array" });
+    const auto = readWords(text, [text])[0];
     return given && given.length === [...text].length ? given : auto;
   }, [text, reading]);
   return (

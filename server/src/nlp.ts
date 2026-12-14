@@ -2,6 +2,7 @@ import { Jieba } from "@node-rs/jieba";
 import { dict } from "@node-rs/jieba/dict.js";
 import { pinyin, polyphonic } from "pinyin-pro";
 import { lookup, shortGloss } from "./cedict.ts";
+import { readWords } from "./readings.ts";
 import type { CharLocal, Token, WordLocal } from "./schemas.ts";
 
 const jieba = Jieba.withDict(dict);
@@ -29,16 +30,11 @@ export function segment(text: string): string[] {
 }
 
 export function tokenize(text: string): Token[] {
-  // Pinyin over the whole text so polyphones get context-aware readings (了 le vs liǎo).
-  // Multi-character words get their own reading instead: pinyin-pro segments with its own
-  // dictionary and can match a word across jieba's boundaries (学|生还|是 for 学生|还是).
-  const chars = pinyin(text, { type: "all" });
-  let i = 0;
-  return jieba.tag(text).map(({ word, tag }) => {
-    const len = [...word].length;
-    const wordChars = len > 1 ? pinyin(word, { type: "all" }) : chars.slice(i, i + len);
-    const py = wordChars.map((c) => c.pinyin).filter(Boolean).join(" ");
-    i += len;
+  const tagged = jieba.tag(text);
+  const readings = readWords(text, tagged.map((t) => t.word));
+  return tagged.map(({ word, tag }, n) => {
+    const chars = [...word];
+    const py = readings[n].filter((_, j) => isHan(chars[j])).join(" ");
     const han = isHan(word);
     return {
       word,

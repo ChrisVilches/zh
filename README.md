@@ -24,7 +24,7 @@ Text-to-speech (optional): `SONIOX_API_KEY` enables the 🔊 buttons on the main
 ## Reading help everywhere
 
 All Chinese text on the page, including LLM output, goes through `<T>` (`web/src/components/Zh.tsx`):
-- Words are split by the browser's ICU segmenter (`Intl.Segmenter`). Pinyin comes from pinyin-pro over the whole run, so polyphones are read in context.
+- Words are split by the browser's ICU segmenter (`Intl.Segmenter`). Pinyin comes from pinyin-pro over the whole run, so polyphones are read in context, corrected by `server/src/readings.ts` (shared with the server's tokenizer): each multi-character word is read on its own, rules fix the particles 的, 了, 得 and 地, and `server/src/readingOverrides.ts` lists phrases pinyin-pro misreads. To fix a misreading, add the phrase there and its sentence to `server/src/readings.test.ts`, then run `npm test -w server`.
 - **pinyin on hover** shows a tooltip with pinyin and the CC-CEDICT gloss. **pīnyīn** shows ruby above every character. **off** hides both.
 - Click a word to open it. Select any text to get a popover: Look up / Word / Sentence / EN→ZH / Ask.
 - Press `/` to focus the prompt.
@@ -59,6 +59,6 @@ rsvg-convert -w 180 -h 180 icons/maskable.svg -o public/apple-touch-icon.png
 
 ## TODO
 - Pronunciation audio for examples and other text (only entry headwords/sentences have it so far; see the TODO in `web/src/components/Zh.tsx`).
-- Example-sentence pinyin is computed with pinyin-pro and can occasionally misread polyphones. Headwords use the LLM/dictionary reading.
+- Example-sentence pinyin is computed with pinyin-pro plus the corrections above and can still misread polyphones whose reading depends on meaning (他还给我 hái/huán). Headwords use the LLM/dictionary reading.
 
 Dictionary data: [CC-CEDICT](https://cc-cedict.org/) (CC BY-SA 4.0), [KANJIDIC2](https://www.edrdg.org/wiki/index.php/KANJIDIC_Project) (EDRDG, CC BY-SA 4.0), kyūjitai→shinjitai table from [kyujitai](https://github.com/hakatashi/kyujitai.js) (MIT).
