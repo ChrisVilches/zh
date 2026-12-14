@@ -41,11 +41,14 @@ test("every case marks one expected syllable per bracketed character", () => {
 for (const [name, cut] of Object.entries(SEGMENTERS)) {
   describe(`readings (${name})`, () => {
     for (const { text: marked, expected, known } of READING_CASES) {
-      test(marked, { todo: known }, () => {
+      test(marked, (t) => {
         const { text, positions } = parse(marked);
         const syllables = readWords(text, cut(text)).flat();
         const got = positions.map((p) => syllables[p]).join(" ");
-        assert.equal(got, expected, `${marked}: full reading ${syllables.join(" ")}`);
+        if (!known) assert.equal(got, expected, `${marked}: full reading ${syllables.join(" ")}`);
+        // A known misreading is reported as skipped; once it reads right, drop its note.
+        else if (got === expected) assert.fail(`${marked} now reads right: remove its \`known\` note`);
+        else t.skip(`known: reads ${got}`);
       });
     }
   });
