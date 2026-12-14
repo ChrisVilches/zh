@@ -30,11 +30,14 @@ export function segment(text: string): string[] {
 
 export function tokenize(text: string): Token[] {
   // Pinyin over the whole text so polyphones get context-aware readings (了 le vs liǎo).
+  // Multi-character words get their own reading instead: pinyin-pro segments with its own
+  // dictionary and can match a word across jieba's boundaries (学|生还|是 for 学生|还是).
   const chars = pinyin(text, { type: "all" });
   let i = 0;
   return jieba.tag(text).map(({ word, tag }) => {
     const len = [...word].length;
-    const py = chars.slice(i, i + len).map((c) => c.pinyin).filter(Boolean).join(" ");
+    const wordChars = len > 1 ? pinyin(word, { type: "all" }) : chars.slice(i, i + len);
+    const py = wordChars.map((c) => c.pinyin).filter(Boolean).join(" ");
     i += len;
     const han = isHan(word);
     return {

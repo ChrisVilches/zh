@@ -50,7 +50,11 @@ function analyse(run: string, segments: string[]): Word[] {
   let i = 0;
   for (const segment of segments) {
     const len = [...segment].length;
-    out.push({ text: segment, pinyin: py.slice(i, i + len) });
+    // pinyin-pro segments the run with its own dictionary and can match a word across our
+    // boundaries (学|生还|是 for 学生|还是, reading 还 as huán), so multi-character words
+    // get their own reading. Single characters keep the whole-run one, which needs the
+    // surrounding text (了 le vs liǎo).
+    out.push({ text: segment, pinyin: len > 1 ? pinyin(segment, { type: "array" }) : py.slice(i, i + len) });
     i += len;
   }
   return out;
