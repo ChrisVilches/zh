@@ -130,14 +130,16 @@ function Rt({ py, size = "text-[.5em]" }: { py: string; size?: string }) {
   return <rt data-py={py} className={`font-sans font-medium text-accent select-none before:content-[attr(data-py)] ${size}`} />;
 }
 
-/** Large headword with pinyin always shown above it, regardless of the global mode. */
+/** Large headword or sentence with pinyin always shown above it, regardless of the global mode. */
 export function Ruby({ text, reading, className }: { text: string; reading?: string; className?: string }) {
+  // Split into words like any other text: read as one word, a sentence would lose the
+  // word boundaries readings.ts corrects pinyin-pro with (学生还是 read as 学|生还|是).
+  const words = useWords(text);
   const py = useMemo(() => {
     // Prefer the authoritative reading (from the LLM/dictionary) when it lines up with the characters.
     const given = reading?.trim().split(/\s+/);
-    const auto = readWords(text, [text])[0];
-    return given && given.length === [...text].length ? given : auto;
-  }, [text, reading]);
+    return given && given.length === [...text].length ? given : words.flatMap((w) => w.pinyin);
+  }, [text, reading, words]);
   return (
     <span className={className}>
       {[...text].map((c, i) => (
