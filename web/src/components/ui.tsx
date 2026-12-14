@@ -274,9 +274,10 @@ export function Dot({ small }: { small?: boolean }) {
 
 export function Spinner({ label }: { label?: string }) {
   return (
-    <div className="flex items-center gap-2.5 py-4 text-muted">
-      <Dot />
-      {label}
+    <div className="flex items-start gap-2.5 py-4 text-muted">
+      {/* One line tall, so the dot stays on the first line of a wrapped label and never shrinks */}
+      <span className="flex h-lh shrink-0 items-center"><Dot /></span>
+      <span className="min-w-0 wrap-anywhere">{label}</span>
     </div>
   );
 }
