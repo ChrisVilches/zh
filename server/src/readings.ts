@@ -3,7 +3,7 @@
 // pinyin-pro reads a sentence by splitting it into words with its own dictionary. That
 // gets most polyphones right (银行 háng, 行长 zhǎng), with two kinds of mistakes we patch:
 //   - It can match a word across real word boundaries: 学生还是 becomes 学|生还|是, reading
-//     还 as huán. So each multi-character word from our segmenter is read on its own.
+//     还 as huán. So words from our segmenter are also read on their own (see readWords).
 //     A single-character word can still be pulled into such a match (醒目|的 read as 目的
 //     mù dì), so the particles 的 and 了 standing alone are fixed by rule below.
 //   - A character it reads alone, outside any dictionary word, gets its default reading,
@@ -26,11 +26,21 @@ const PRONOUNS = new Set([..."我你您他她它咱们"]);
 // jieba keeps a measure word with these (这块|地), and the 地 after it is the noun.
 const DEMONSTRATIVES = new Set([..."这那哪每一"]);
 
-/** Length of the pinyin-pro word each character of `text` was read in. */
-function wordLengths(text: string): number[] {
-  return segment(text, { format: OutputFormat.AllArray }).flatMap((word) =>
-    word.flatMap(({ origin }) => Array<number>([...origin].length).fill(word.length)),
-  );
+interface Span {
+  start: number;
+  end: number;
+  override: boolean; // one of READING_OVERRIDES, which we trust over our segmenter
+}
+
+/** The pinyin-pro word each character of `text` was read in, as character offsets. */
+function wordSpans(text: string): Span[] {
+  const spans: Span[] = [];
+  for (const word of segment(text, { format: OutputFormat.AllArray })) {
+    const origin = word.map((c) => c.origin).join("");
+    const span = { start: spans.length, end: spans.length + [...origin].length, override: origin in READING_OVERRIDES };
+    for (const _ of origin) spans.push(span);
+  }
+  return spans;
 }
 
 /**
@@ -40,22 +50,36 @@ function wordLengths(text: string): number[] {
 export function readWords(text: string, words: string[]): string[][] {
   const chars = [...text];
   const whole = pinyin(text, { type: "array" });
-  const wholeLengths = wordLengths(text);
+  const wholeSpans = wordSpans(text);
   const read: string[] = [];
-  const lengths: number[] = [];
+  const lengths: number[] = []; // length of the pinyin-pro word each character was read in
   const wordLens: number[] = []; // length of each character's word in `words`
   let i = 0;
   for (const word of words) {
     const len = [...word].length;
+    const end = i + len;
     wordLens.push(...Array<number>(len).fill(len));
-    if (len > 1) {
-      read.push(...pinyin(word, { type: "array" }));
-      lengths.push(...wordLengths(word));
-    } else {
-      read.push(whole[i]);
-      lengths.push(wholeLengths[i]);
+    // A multi-character word is also read on its own, and each character takes that reading
+    // when the sentence's pinyin-pro word crosses the word's edges (学|生还|是) or the word
+    // alone matches a dictionary word (in a long sentence pinyin-pro sometimes misses one).
+    // Otherwise it keeps the sentence's reading, which has the context single characters
+    // need (了, and 一 and 不 change tone with the next syllable), as does a match from our
+    // overrides, which we trust over our segmenter (很好|奇 is 好奇 hào qí).
+    const alone = len > 1 ? pinyin(word, { type: "array" }) : [];
+    const aloneSpans = len > 1 ? wordSpans(word) : [];
+    for (let j = 0; j < len; j++) {
+      const s = wholeSpans[i + j];
+      const a = aloneSpans[j];
+      const crosses = s.start < i || s.end > end;
+      if (len > 1 && !s.override && (crosses || a.end - a.start > 1)) {
+        read.push(alone[j]);
+        lengths.push(a.end - a.start);
+      } else {
+        read.push(whole[i + j]);
+        lengths.push(s.end - s.start);
+      }
     }
-    i += len;
+    i = end;
   }
 
   for (let k = 0; k < chars.length; k++) {

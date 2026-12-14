@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "concurrently -k -n server,web -c red,blue \"npm run dev -w server\" \"npm run dev -w web\"",
     "setup": "npm install && npm run fetch-data -w server",
+    "test": "npm test -w server",
     "clear-cache": "npm run clear-cache -w server --"
   },
   "devDependencies": {
