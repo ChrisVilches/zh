@@ -114,8 +114,8 @@ function PopupsSetting() {
   const explanation: Record<PopupMode, string> = {
     auto:
       extension === "active"
-        ? "Auto: ShangHover is active, so it handles the mouse and zh's own pop-ups only show for touch."
-        : "Auto: zh's own pop-ups show, and step aside for the mouse whenever ShangHover is active.",
+        ? "Auto: ShangHover is active, so when you use a mouse you see its pop-ups instead of zh's. zh's own pop-ups still appear when you tap a word on a touchscreen."
+        : "Auto: zh's own pop-ups show for now. If ShangHover becomes active, it takes over when you use a mouse, and zh's pop-ups stay for touch.",
     on: "Always: zh's own pop-ups show even when ShangHover is active, so both can appear over the same word.",
     off: "Off: zh never shows its own pop-ups. Click or tap a word to open it.",
   };
