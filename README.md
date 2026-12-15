@@ -8,7 +8,7 @@ export DEEPSEEK_API_KEY=...    # or ZH_API_KEY for another OpenAI-compatible pro
 npm run dev          # server on :8787, web on http://localhost:5173
 ```
 
-Env (server): `ZH_BASE_URL` (default `https://api.deepseek.com`; any OpenAI-compatible endpoint), `ZH_MODEL` (default `deepseek-chat`), `ZH_API_KEY` (falls back to `DEEPSEEK_API_KEY`), `PORT`.
+Env (server): `ZH_BASE_URL` (default `https://api.deepseek.com`; any OpenAI-compatible endpoint), `ZH_MODEL` (default `deepseek-flash`, thinking disabled on DeepSeek), `ZH_API_KEY` (falls back to `DEEPSEEK_API_KEY`), `PORT`.
 
 Text-to-speech (optional): `SONIOX_API_KEY` enables the 🔊 buttons on the main word, character or sentence of an entry (Soniox `tts-rt-v2`, MP3). The defaults aim for a clear, neutral teacher voice. `ZH_TTS_VOICE` sets the voice (default `Haoran`, described by Soniox as having textbook enunciation; other Chinese-named voices are `Zihan`, `Wei` and `Meilin`, and any Soniox voice works). `ZH_TTS_SPEED` sets the speed (0.7–1.3, default 0.85). `ZH_TTS_STYLE` is an inline audio tag such as `calm`, `warm` or `serious` (default `calm`; empty disables it). Soniox has no separate emotion setting. Audio is cached in `server/data/tts/` per voice, speed and style, so each text is synthesized once. `npm run clear-cache` does not touch it; delete that folder to remove old clips.
 

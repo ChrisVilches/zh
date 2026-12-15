@@ -2,12 +2,16 @@ import OpenAI from "openai";
 import { z } from "zod";
 
 // Any OpenAI-compatible endpoint works; defaults target DeepSeek.
+const BASE_URL = process.env.ZH_BASE_URL ?? "https://api.deepseek.com";
 const client = new OpenAI({
   apiKey: process.env.ZH_API_KEY ?? process.env.DEEPSEEK_API_KEY,
-  baseURL: process.env.ZH_BASE_URL ?? "https://api.deepseek.com",
+  baseURL: BASE_URL,
 });
 
-const MODEL = process.env.ZH_MODEL ?? "deepseek-chat";
+const MODEL = process.env.ZH_MODEL ?? "deepseek-flash";
+// DeepSeek models think by default, which is several times slower for no clear gain here.
+// Other providers may reject the unknown parameter, so only DeepSeek gets it.
+const EXTRA_PARAMS = BASE_URL.includes("deepseek.com") ? { thinking: { type: "disabled" } } : {};
 const MAX_ATTEMPTS = 3;
 
 const SYSTEM = `You are an expert teacher of Mandarin Chinese building entries for a learner's study dictionary.
@@ -46,6 +50,7 @@ export async function generate<S extends z.ZodType>(schema: S, prompt: string): 
       messages,
       response_format: { type: "json_object" },
       max_tokens: 8000,
+      ...EXTRA_PARAMS,
     });
     const choice = completion.choices[0];
     const content = choice?.message.content ?? "";
