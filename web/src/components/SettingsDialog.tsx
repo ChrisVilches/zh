@@ -1,7 +1,7 @@
 import { useId, useRef, type ReactNode } from "react";
 import { updateSettings, useSettings, type PinyinMode, type PopupMode } from "../settings.ts";
 import { canUseExtension, EXTENSION_URL, useExtension } from "../extension.ts";
-import { Toggle } from "./ui.tsx";
+import { cx, Toggle } from "./ui.tsx";
 
 export const link = "text-accent underline-offset-2 hover:underline";
 
@@ -33,7 +33,13 @@ export function SettingsButton() {
       <dialog
         ref={dialog}
         aria-labelledby={titleId}
-        className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg overflow-hidden rounded-2xl border border-line bg-paper p-0 text-ink shadow-xl transition-[opacity,scale] duration-150 backdrop:bg-black/40 backdrop:backdrop-blur-xs starting:open:scale-95 starting:open:opacity-0"
+        // Fades in and out together with its backdrop. Fading out needs `overlay` (Chromium
+        // only) to keep it in the top layer meanwhile; other browsers just close at once.
+        className={cx(
+          "m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg overflow-hidden rounded-2xl border border-line bg-paper p-0 text-ink shadow-xl",
+          "scale-95 opacity-0 transition-[opacity,scale,overlay,display] transition-discrete duration-150 open:scale-100 open:opacity-100 starting:open:scale-95 starting:open:opacity-0",
+          "backdrop:bg-black/40 backdrop:opacity-0 backdrop:backdrop-blur-xs backdrop:transition-[opacity,overlay,display] backdrop:transition-discrete backdrop:duration-150 open:backdrop:opacity-100 starting:open:backdrop:opacity-0",
+        )}
         onPointerDown={(e) => (downOnBackdrop.current = e.target === e.currentTarget)}
         onClick={(e) => downOnBackdrop.current && e.target === e.currentTarget && e.currentTarget.close()}
       >
