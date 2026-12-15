@@ -2,15 +2,20 @@ import { useSyncExternalStore } from "react";
 import type { Kind } from "./types.ts";
 
 export type PinyinMode = "hover" | "always" | "off";
+/** Word tooltips and the selection bar: "auto" leaves the mouse ones to ShangHover when it's active (extension.ts). */
+export type PopupMode = "auto" | "on" | "off";
 
 export interface Settings {
   pinyin: PinyinMode;
+  popups: PopupMode;
+  /** The suggestion to install ShangHover was closed. */
+  extensionHintDismissed: boolean;
   /** Sections that load automatically when an entry of that kind opens. */
   autoSections: Partial<Record<Kind, string[]>>;
 }
 
 const KEY = "zh.settings";
-const DEFAULTS: Settings = { pinyin: "hover", autoSections: {} };
+const DEFAULTS: Settings = { pinyin: "hover", popups: "auto", extensionHintDismissed: false, autoSections: {} };
 
 let settings: Settings = load();
 const listeners = new Set<() => void>();
@@ -38,6 +43,9 @@ export function toggleAutoSection(kind: Kind, section: string) {
   const next = list.includes(section) ? list.filter((s) => s !== section) : [...list, section];
   updateSettings({ autoSections: { ...settings.autoSections, [kind]: next } });
 }
+
+/** The current settings, for event handlers that decide on the spot. */
+export const getSettings = (): Settings => settings;
 
 export function useSettings(): Settings {
   return useSyncExternalStore(

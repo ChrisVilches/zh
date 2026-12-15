@@ -2,6 +2,7 @@ import { memo, useEffect, useMemo, useState, useSyncExternalStore, type ReactNod
 import { readWords } from "../../../server/src/readings.ts";
 import { fetchGloss, fetchSegments, peekSegments, type Gloss } from "../api.ts";
 import { DOCKED, pressedByTouch, useFloating } from "./floating.ts";
+import { nativePopups } from "../extension.ts";
 import { openWord } from "../nav.ts";
 import { useSettings } from "../settings.ts";
 
@@ -9,6 +10,8 @@ import { useSettings } from "../settings.ts";
 //   - hover: tooltip with pinyin + CC-CEDICT gloss (or ruby pinyin above every character)
 //   - click: navigate to that word's entry
 //   - tap (touch has no hover): pin the tooltip with a "Look up" button that opens it
+// The tooltips follow the pop-ups setting (nativePopups in extension.ts): with them off, a
+// tap opens the word like a click, and hovering is left to the ShangHover extension.
 // Word boundaries come from the browser's ICU segmenter (or the server's jieba when the
 // browser can't segment Chinese, see below), pinyin from the server's readings.ts over the
 // whole run so polyphones (行, 长, 重...) get context-aware readings.
@@ -94,16 +97,16 @@ function HanRun({ run }: { run: string }) {
           key={i}
           className="cursor-pointer rounded-[3px] transition-colors hover:bg-accent-soft hover:shadow-[0_2px_0_var(--color-accent)]"
           data-word
-          onPointerEnter={(e) => e.pointerType === "mouse" && mode === "hover" && showTip(w, e.currentTarget)}
+          onPointerEnter={(e) => e.pointerType === "mouse" && mode === "hover" && nativePopups(false) && showTip(w, e.currentTarget)}
           onPointerLeave={(e) => e.pointerType === "mouse" && hideTip()}
           onClick={(e) => {
             if (window.getSelection()?.toString()) return; // user is selecting text
             e.stopPropagation();
-            if (!pressedByTouch()) {
+            if (pressedByTouch() && nativePopups(true)) {
+              showTip(w, e.currentTarget, true);
+            } else {
               setTip(null);
               openWord(w.text);
-            } else {
-              showTip(w, e.currentTarget, true);
             }
           }}
         >

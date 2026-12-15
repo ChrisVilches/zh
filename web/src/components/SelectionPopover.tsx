@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { nativePopups } from "../extension.ts";
 import { navigate } from "../nav.ts";
 import type { Kind } from "../types.ts";
 import { DOCKED_TOP, pressedByTouch, useFloating } from "./floating.ts";
@@ -9,7 +10,7 @@ const btn = "text-pop-fg transition-colors hover:bg-accent hover:text-white";
  * Select any text on the page to send it to the prompt, optionally forcing the kind.
  * Floats over the selection for a mouse; docks to the top for touch, where the browser's
  * own selection menu takes the space next to the selection and its Touch to Search panel
- * the bottom edge (see floating.ts).
+ * the bottom edge (see floating.ts). Follows the pop-ups setting (nativePopups in extension.ts).
  */
 export function SelectionPopover() {
   const [sel, setSel] = useState<{ text: string; rect: DOMRect; docked: boolean } | null>(null);
@@ -26,8 +27,9 @@ export function SelectionPopover() {
       if (dragging || document.activeElement?.closest("input, select, textarea")) return;
       const s = window.getSelection();
       const text = s?.toString().trim() ?? "";
-      if (!s || !text || text.length > 500) return setSel(null);
-      setSel({ text, rect: s.getRangeAt(0).getBoundingClientRect(), docked: pressedByTouch() });
+      const touch = pressedByTouch();
+      if (!s || !text || text.length > 500 || !nativePopups(touch)) return setSel(null);
+      setSel({ text, rect: s.getRangeAt(0).getBoundingClientRect(), docked: touch });
     };
     const onChange = () => {
       clearTimeout(timer);

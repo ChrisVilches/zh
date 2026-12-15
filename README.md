@@ -29,6 +29,17 @@ All Chinese text on the page, including LLM output, goes through `<T>` (`web/src
 - Click a word to open it. Select any text to get a popover: Look up / Word / Sentence / EN→ZH / Ask.
 - Press `/` to focus the prompt with the cursor at the end; `Esc` leaves it.
 
+## Pop-ups and the ShangHover extension
+
+The word tooltip and the selection popover are fallbacks for [ShangHover](https://github.com/ChrisVilches/zh-plugin), a sibling browser extension that shows full dictionary entries when hovering Chinese on any site. `index.html` asks it with `<meta name="shanghover">`, and it answers with `<html data-shanghover="active|inactive">` (`web/src/extension.ts`). No attribute 1.5 s after the page loads means it isn't installed.
+
+**Pop-ups** in the footer (saved in `localStorage` under `zh.settings`):
+- **auto** (default): touch always gets the built-in pop-ups. The mouse gets them unless ShangHover is active on the page, so a phone, a desktop without the extension, or one where it's switched off for the site keeps working as before.
+- **always**: the built-in pop-ups show even with the extension, so both appear for the mouse.
+- **off**: no built-in pop-ups. A tap opens the word, like a click.
+
+When the extension isn't detected, the footer links to it, and Home shows a dismissible suggestion to install it. Both appear only on mouse devices (`(hover: hover) and (pointer: fine)`), since mobile browsers mostly can't install extensions.
+
 ## Japanese comparison
 
 Word and character entries show the simplified, traditional and Japanese (shinjitai) spellings side by side (`server/src/japanese.ts`). This is deterministic:
