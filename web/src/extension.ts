@@ -7,7 +7,8 @@ import { getSettings } from "./settings.ts";
 // its hover lookups are on here, "inactive" when the user switched them off or disabled
 // the site. No attribute means it isn't installed, or hasn't started yet.
 
-export const EXTENSION_URL = "https://github.com/ChrisVilches/zh-plugin";
+// The author's GitHub profile until the extension has a repository of its own.
+export const EXTENSION_URL = "https://github.com/ChrisVilches";
 
 export type ExtensionState = "checking" | "active" | "inactive" | "missing";
 
