@@ -76,6 +76,7 @@ function TopBar() {
             ref={input}
             value={value}
             onChange={(e) => setValue(e.target.value)}
+            onKeyDown={(e) => e.key === "Escape" && e.currentTarget.blur()}
             placeholder="Type anything: 学习, 行, 我把作业写完了, “to procrastinate”, 把字句, difference between 的/地/得…"
             autoFocus
             // Without this, mobile keyboards offer "Next" (to the type selector) instead of submitting.
