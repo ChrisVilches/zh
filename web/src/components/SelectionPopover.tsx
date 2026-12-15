@@ -28,7 +28,9 @@ export function SelectionPopover() {
       const s = window.getSelection();
       const text = s?.toString().trim() ?? "";
       const touch = pressedByTouch();
-      if (!s || !text || text.length > 500 || !nativePopups(touch)) return setSel(null);
+      // A modal dialog makes the page behind it inert, so the bar would be unreachable there.
+      const inDialog = s?.anchorNode?.parentElement?.closest("dialog");
+      if (!s || !text || text.length > 500 || inDialog || !nativePopups(touch)) return setSel(null);
       setSel({ text, rect: s.getRangeAt(0).getBoundingClientRect(), docked: touch });
     };
     const onChange = () => {

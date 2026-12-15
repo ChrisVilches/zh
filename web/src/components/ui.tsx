@@ -172,14 +172,17 @@ export function Toggle<V extends string>({
   value,
   onChange,
   title,
+  labelledBy,
 }: {
   options: [V, ReactNode][];
   value: V;
   onChange: (v: V) => void;
   title?: string;
+  /** Id of the visible label naming the group. */
+  labelledBy?: string;
 }) {
   return (
-    <div className="flex flex-none overflow-hidden rounded-lg border border-line bg-paper" title={title}>
+    <div className="flex flex-none overflow-hidden rounded-lg border border-line bg-paper" title={title} role="group" aria-labelledby={labelledBy}>
       {options.map(([v, label]) => (
         <button
           key={v}
@@ -187,6 +190,7 @@ export function Toggle<V extends string>({
             "px-2.5 py-1.5 text-xs transition-colors",
             v === value ? "bg-active text-active-fg" : "text-muted hover:bg-hover hover:text-ink",
           )}
+          aria-pressed={v === value}
           onClick={() => onChange(v)}
         >
           {label}

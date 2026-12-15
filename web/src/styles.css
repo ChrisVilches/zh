@@ -120,6 +120,10 @@
   ::selection {
     @apply bg-accent-soft;
   }
+  /* The page behind a modal dialog stays put. */
+  html:has(dialog[open]) {
+    overflow: hidden;
+  }
 }
 
 /* 田字格: the four-square practice grid behind the big character. */
