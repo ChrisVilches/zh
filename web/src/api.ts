@@ -85,6 +85,17 @@ function flushSegments() {
   );
 }
 
+export interface Info {
+  model: string;
+}
+
+let info: Promise<Info> | undefined;
+
+export function fetchInfo(): Promise<Info> {
+  info ??= fetch("/api/info").then((r) => r.json());
+  return info;
+}
+
 export function fetchGloss(word: string): Promise<Gloss> {
   let p = glosses.get(word);
   if (!p) {

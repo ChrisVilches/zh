@@ -8,7 +8,7 @@ const client = new OpenAI({
   baseURL: BASE_URL,
 });
 
-const MODEL = process.env.ZH_MODEL ?? "deepseek-flash";
+export const MODEL = process.env.ZH_MODEL ?? "deepseek-flash";
 // DeepSeek models think by default, which is several times slower for no clear gain here.
 // Other providers may reject the unknown parameter, so only DeepSeek gets it.
 const EXTRA_PARAMS = BASE_URL.includes("deepseek.com") ? { thinking: { type: "disabled" } } : {};

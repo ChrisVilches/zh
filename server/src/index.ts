@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 import { z } from "zod";
 import { hasWord, loadCedict, lookup, shortGloss } from "./cedict.ts";
 import { loadKanjidic, scriptRow } from "./japanese.ts";
-import { generate, LlmError } from "./llm.ts";
+import { generate, LlmError, MODEL } from "./llm.ts";
 import { speech, ttsEnabled, TtsUnavailableError } from "./tts.ts";
 import { isAllHan, isHan, segment, tokenize, wordLocal } from "./nlp.ts";
 import { basePrompt, classifyPrompt, sectionPrompt } from "./prompts.ts";
@@ -110,6 +110,11 @@ app.post("/api/section", async (req, res) => {
     Boolean(refresh),
   );
   res.json(data);
+});
+
+// Shown in the page footer; one model serves every query.
+app.get("/api/info", (_req, res) => {
+  res.json({ model: MODEL });
 });
 
 // Hover tooltips: dictionary-only, no LLM, so it can be called for any word on screen.
