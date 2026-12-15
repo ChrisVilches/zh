@@ -33,7 +33,7 @@ All Chinese text on the page, including LLM output, goes through `<T>` (`web/src
 
 The word tooltip and the selection popover are fallbacks for [ShangHover](https://github.com/ChrisVilches), a sibling browser extension that shows full dictionary entries when hovering Chinese on any site. `index.html` asks it with `<meta name="shanghover">`, and it answers with `<html data-shanghover="active|inactive">` (`web/src/extension.ts`). No attribute 1.5 s after the page loads means it isn't installed.
 
-**Pop-ups** in the footer (saved in `localStorage` under `zh.settings`):
+**Built-in pop-ups** in the footer (saved in `localStorage` under `zh.settings`), with a line under it explaining what the selected mode does right now:
 - **auto** (default): touch always gets the built-in pop-ups. The mouse gets them unless ShangHover is active on the page, so a phone, a desktop without the extension, or one where it's switched off for the site keeps working as before.
 - **always**: the built-in pop-ups show even with the extension, so both appear for the mouse.
 - **off**: no built-in pop-ups. A tap opens the word, like a click.
