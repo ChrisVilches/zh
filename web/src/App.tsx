@@ -35,9 +35,17 @@ function TopBar() {
   useEffect(() => setValue(route.q), [route.q]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "/" && document.activeElement?.tagName !== "INPUT") {
+      if (e.ctrlKey || e.metaKey || e.altKey || ["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement?.tagName ?? "")) return;
+      const el = input.current;
+      if (!el) return;
+      if (e.key === "/") {
         e.preventDefault();
-        input.current?.select();
+        el.select();
+      } else if (e.key === "i") {
+        // Like vim's insert: focus with the cursor at the end, keeping the query.
+        e.preventDefault();
+        el.focus();
+        el.setSelectionRange(el.value.length, el.value.length);
       }
     };
     window.addEventListener("keydown", onKey);
