@@ -39,10 +39,7 @@ function TopBar() {
       const el = input.current;
       if (!el) return;
       if (e.key === "/") {
-        e.preventDefault();
-        el.select();
-      } else if (e.key === "i") {
-        // Like vim's insert: focus with the cursor at the end, keeping the query.
+        // Like YouTube: focus with the cursor at the end, keeping the query.
         e.preventDefault();
         el.focus();
         el.setSelectionRange(el.value.length, el.value.length);

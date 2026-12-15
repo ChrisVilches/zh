@@ -27,7 +27,7 @@ All Chinese text on the page, including LLM output, goes through `<T>` (`web/src
 - Words are split by the browser's ICU segmenter (`Intl.Segmenter`). Pinyin comes from pinyin-pro over the whole run, so polyphones are read in context, corrected by `server/src/readings.ts` (shared with the server's tokenizer): each multi-character word is read on its own, rules fix the particles 的, 了, 得 and 地, and `server/src/readingOverrides.ts` lists phrases pinyin-pro misreads. `server/src/readings.cases.ts` lists phrases whose reading is easy to get wrong, with the expected pinyin; `npm test` checks every one with both segmenters (jieba and `Intl.Segmenter`), and the deploy script refuses to deploy if it fails. To fix a misreading, add the phrase to the overrides and its sentence to the cases. One you can't fix yet goes in the cases with a `known` note: it is reported as a TODO without failing the run.
 - **pinyin on hover** shows a tooltip with pinyin and the CC-CEDICT gloss. **pīnyīn** shows ruby above every character. **off** hides both.
 - Click a word to open it. Select any text to get a popover: Look up / Word / Sentence / EN→ZH / Ask.
-- Press `/` to focus the prompt with its text selected, or `i` to focus it with the cursor at the end; `Esc` leaves it.
+- Press `/` to focus the prompt with the cursor at the end; `Esc` leaves it.
 
 ## Japanese comparison
 
