@@ -19,8 +19,10 @@ export interface Settings {
 
 const KEY = "zh.settings";
 // The tooltip defaults to auto because ShangHover's hover popup does the same job, while the
-// selection bar defaults to always because ShangHover has nothing like it. The settings dialog
-// doesn't explain the difference: nobody needs to know the defaults to use it.
+// selection bar defaults to always because ShangHover does nothing with selected text. Its
+// popup can still show up over the bar when the mouse rests on the selection, which is why
+// the bar offers auto too. The settings dialog doesn't explain the difference: nobody needs
+// to know the defaults to use it.
 const DEFAULTS: Settings ={ pinyin: "hover", tooltips: "auto", selectionBar: "on", extensionHintDismissed: false, autoSections: {} };
 
 let settings: Settings = load();
@@ -29,8 +31,8 @@ const listeners = new Set<() => void>();
 function load(): Settings {
   try {
     const { popups, ...stored } = JSON.parse(localStorage.getItem(KEY) ?? "{}");
-    // Both pop-ups used to share one setting. The selection bar doesn't get in ShangHover's
-    // way, so only "off" carries over to it.
+    // Both pop-ups used to share one setting. ShangHover does nothing with selected text, so
+    // the bar is worth keeping alongside it and only "off" carries over to it.
     const migrated: Partial<Settings> = popups ? { tooltips: popups, selectionBar: popups === "off" ? "off" : "on" } : {};
     return { ...DEFAULTS, ...migrated, ...stored };
   } catch {
