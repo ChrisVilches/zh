@@ -1,6 +1,6 @@
 import { useId, useRef, type ReactNode } from "react";
 import { updateSettings, useSettings, type PinyinMode, type PopupMode } from "../settings.ts";
-import { canUseExtension, EXTENSION_URL, useExtension } from "../extension.ts";
+import { useExtension } from "../extension.ts";
 import { cx, Toggle } from "./ui.tsx";
 
 export const link = "text-accent underline-offset-2 hover:underline";
@@ -112,86 +112,79 @@ function PinyinSetting() {
   );
 }
 
-/** Toggle shared by the two pop-up settings. */
-function popupToggle(value: PopupMode, onChange: (v: PopupMode) => void) {
-  return (id: string) => (
-    <Toggle<PopupMode> labelledBy={id} options={[["auto", "auto"], ["on", "always"], ["off", "off"]]} value={value} onChange={onChange} />
-  );
+/**
+ * Control for one of zh's pop-ups. "auto" only differs from "always" alongside ShangHover,
+ * so without the extension the choice is just on or off, and "auto" reads as on.
+ */
+function popupToggle(value: PopupMode, onChange: (v: PopupMode) => void, installed: boolean) {
+  return (id: string) =>
+    installed ? (
+      <Toggle<PopupMode> labelledBy={id} options={[["auto", "auto"], ["on", "always"], ["off", "off"]]} value={value} onChange={onChange} />
+    ) : (
+      <Toggle<PopupMode>
+        labelledBy={id}
+        options={[["on", "on"], ["off", "off"]]}
+        value={value === "off" ? "off" : "on"}
+        // Keep "auto" for when the extension shows up, rather than turning it into "always".
+        onChange={(v) => (v === "off" || value === "off") && onChange(v)}
+      />
+    );
 }
 
-const highlight = "rounded-lg bg-accent-soft px-3 py-2 text-active-fg";
+/** Whether ShangHover is on this browser, so its pop-ups may overlap zh's. */
+const useInstalled = () => {
+  const extension = useExtension();
+  return extension === "active" || extension === "inactive";
+};
 
 function TooltipSetting() {
   const { tooltips } = useSettings();
-  const active = useExtension() === "active";
-  const explanation: Record<PopupMode, string> = {
-    auto: active
-      ? "Auto: ShangHover is active, so hovering with the mouse shows its pop-up instead. Tapping a word on a touchscreen still shows zh's tooltip."
-      : "Auto: shows for now. If ShangHover becomes active, it takes over hovering with the mouse, and tapping on a touchscreen keeps showing zh's tooltip.",
-    on: "Always: shows even when ShangHover is active, so both can appear over the same word.",
-    off: "Off: never shows. Tapping a word opens its entry, like a click.",
-  };
   return (
-    <Setting title="Word tooltip" control={popupToggle(tooltips, (tooltips) => updateSettings({ tooltips }))}>
+    <Setting title="Word tooltip" control={popupToggle(tooltips, (tooltips) => updateSettings({ tooltips }), useInstalled())}>
       <p>
-        Shows a word's pinyin and a short gloss. With a mouse it appears when you hover a word, as long as
-        Pinyin is set to on hover; on a touchscreen, when you tap a word. Clicking a word with the mouse
-        always opens its entry.
+        A word's pinyin and a short gloss, shown when you hover the word with the mouse (if Pinyin is
+        set to on hover) or tap it on a touchscreen. With it off, tapping a word opens its entry.
       </p>
-      <p className={highlight}>{explanation[tooltips]}</p>
     </Setting>
   );
 }
 
 function SelectionBarSetting() {
   const { selectionBar } = useSettings();
-  const active = useExtension() === "active";
-  const explanation: Record<PopupMode, string> = {
-    auto: active
-      ? "Auto: ShangHover is active, so the bar is hidden when you select with the mouse. Selecting on a touchscreen still shows it."
-      : "Auto: shows for now. If ShangHover becomes active, the bar is hidden when you select with the mouse, and stays for touch.",
-    on: "Always: shows whenever you select text, with or without ShangHover. The two rarely get in each other's way, since the extension reacts to hovering, not to selecting.",
-    off: "Off: never shows.",
-  };
   return (
-    <Setting title="Selection bar" control={popupToggle(selectionBar, (selectionBar) => updateSettings({ selectionBar }))}>
-      <p>
-        Appears when you select text, with buttons to look the selection up as a word or a sentence,
-        translate it from English, or ask about it.
-      </p>
-      <p className={highlight}>{explanation[selectionBar]}</p>
+    <Setting title="Selection bar" control={popupToggle(selectionBar, (selectionBar) => updateSettings({ selectionBar }), useInstalled())}>
+      <p>Appears when you select text, with buttons to look it up as a word or a sentence, translate it from English, or ask about it.</p>
     </Setting>
   );
 }
 
+/** How the pop-up settings deal with ShangHover. Only there when it's installed. */
 function ShangHoverInfo() {
   const extension = useExtension();
-  const status: Record<typeof extension, ReactNode> = {
-    checking: "Looking for ShangHover on this page…",
-    active: "ShangHover is active on this page.",
-    inactive: "ShangHover is installed but switched off on this page, so pop-ups set to auto show as usual.",
-    missing: canUseExtension ? (
-      <>
-        ShangHover isn't installed.{" "}
-        <a className={link} href={EXTENSION_URL} target="_blank" rel="noreferrer">Get the extension</a>
-      </>
-    ) : (
-      "ShangHover isn't available on this device, so pop-ups set to auto always show."
-    ),
-  };
+  if (extension !== "active" && extension !== "inactive") return null;
   return (
-    <Setting title="ShangHover">
+    <Setting title="Using ShangHover">
       <p>
-        ShangHover is a browser extension that shows full dictionary entries when you hover Chinese with
-        the mouse, on zh and on any other site. Its pop-ups have much more than zh's tooltip, which only
-        has room for pinyin and a gloss.
+        ShangHover's pop-ups can show up on top of zh's tooltip and selection bar when you use the mouse.
+        The auto, always and off choices above are there to decide what happens then:
       </p>
-      <p>
-        The pop-ups above set to auto make way for it: while ShangHover is active, they stop showing for
-        the mouse. Touch isn't affected, because the extension only reacts to a mouse. Switch ShangHover
-        off for this site and they come back on their own.
+      <ul className="list-disc space-y-1 pl-5">
+        <li>
+          <span className="text-ink">Auto</span> hides zh's pop-up for the mouse while ShangHover is active
+          here. On a touchscreen it still shows, since ShangHover only reacts to a mouse.
+        </li>
+        <li>
+          <span className="text-ink">Always</span> shows zh's pop-up anyway, next to ShangHover's.
+        </li>
+        <li>
+          <span className="text-ink">Off</span> never shows zh's pop-up.
+        </li>
+      </ul>
+      <p className="text-ink">
+        {extension === "active"
+          ? "ShangHover is active on this page."
+          : "ShangHover is switched off on this page, so auto works like always for now."}
       </p>
-      <p className="text-ink">{status[extension]}</p>
     </Setting>
   );
 }
