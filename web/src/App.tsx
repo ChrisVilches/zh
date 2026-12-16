@@ -158,9 +158,9 @@ function Footer() {
  * pinyin and a gloss; the extension has full entries, and works on any site.
  */
 function ExtensionHint() {
-  const { popups, extensionHintDismissed } = useSettings();
+  const { tooltips, extensionHintDismissed } = useSettings();
   const extension = useExtension();
-  if (extension !== "missing" || popups !== "auto" || extensionHintDismissed || !canUseExtension) return null;
+  if (extension !== "missing" || tooltips !== "auto" || extensionHintDismissed || !canUseExtension) return null;
   return (
     <div className="mx-auto mt-9 flex max-w-140 items-start gap-3 rounded-xl border border-line bg-paper px-4 py-3 text-left text-sm text-muted">
       <p className="m-0 flex-1">

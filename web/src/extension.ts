@@ -56,13 +56,14 @@ export function useExtension(): ExtensionState {
 }
 
 /**
- * Whether zh shows its own word tooltip and selection bar for an interaction by touch or
- * by mouse. They are fallbacks for when ShangHover isn't doing the job: in "auto", the
- * mouse ones step aside while it is active here, and the touch ones always show, since
- * the extension only reacts to a mouse hovering (phones, tablets, touchscreen laptops).
+ * Whether zh shows one of its own pop-ups (the word tooltip or the selection bar) for an
+ * interaction by touch or by mouse. In "auto" they are fallbacks for when ShangHover isn't
+ * doing the job: the mouse ones step aside while it is active here, and the touch ones
+ * always show, since the extension only reacts to a mouse hovering (phones, tablets,
+ * touchscreen laptops).
  */
-export function nativePopups(touch: boolean): boolean {
-  const { popups } = getSettings();
-  if (popups !== "auto") return popups === "on";
+export function nativePopups(popup: "tooltips" | "selectionBar", touch: boolean): boolean {
+  const mode = getSettings()[popup];
+  if (mode !== "auto") return mode === "on";
   return touch || state !== "active";
 }

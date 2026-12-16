@@ -2,12 +2,15 @@ import { useSyncExternalStore } from "react";
 import type { Kind } from "./types.ts";
 
 export type PinyinMode = "hover" | "always" | "off";
-/** Word tooltips and the selection bar: "auto" leaves the mouse ones to ShangHover when it's active (extension.ts). */
+/** A built-in pop-up: "auto" leaves the mouse ones to ShangHover when it's active (extension.ts). */
 export type PopupMode = "auto" | "on" | "off";
 
 export interface Settings {
   pinyin: PinyinMode;
-  popups: PopupMode;
+  /** The word tooltip, with pinyin and a short gloss. */
+  tooltips: PopupMode;
+  /** The bar that appears over selected text to look it up. */
+  selectionBar: PopupMode;
   /** The suggestion to install ShangHover was closed. */
   extensionHintDismissed: boolean;
   /** Sections that load automatically when an entry of that kind opens. */
@@ -15,14 +18,18 @@ export interface Settings {
 }
 
 const KEY = "zh.settings";
-const DEFAULTS: Settings = { pinyin: "hover", popups: "auto", extensionHintDismissed: false, autoSections: {} };
+const DEFAULTS: Settings = { pinyin: "hover", tooltips: "auto", selectionBar: "on", extensionHintDismissed: false, autoSections: {} };
 
 let settings: Settings = load();
 const listeners = new Set<() => void>();
 
 function load(): Settings {
   try {
-    return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) ?? "{}") };
+    const { popups, ...stored } = JSON.parse(localStorage.getItem(KEY) ?? "{}");
+    // Both pop-ups used to share one setting. The selection bar doesn't get in ShangHover's
+    // way, so only "off" carries over to it.
+    const migrated: Partial<Settings> = popups ? { tooltips: popups, selectionBar: popups === "off" ? "off" : "on" } : {};
+    return { ...DEFAULTS, ...migrated, ...stored };
   } catch {
     return DEFAULTS;
   }

@@ -61,7 +61,9 @@ export function SettingsButton() {
           </header>
           <div className="overflow-y-auto px-5 pt-2 pb-5">
             <PinyinSetting />
-            <PopupsSetting />
+            <TooltipSetting />
+            <SelectionBarSetting />
+            <ShangHoverInfo />
           </div>
         </div>
       </dialog>
@@ -69,13 +71,13 @@ export function SettingsButton() {
   );
 }
 
-function Setting({ title, control, children }: { title: string; control: (labelledBy: string) => ReactNode; children: ReactNode }) {
+function Setting({ title, control, children }: { title: string; control?: (labelledBy: string) => ReactNode; children: ReactNode }) {
   const id = useId();
   return (
     <section className="border-line py-4 [&+&]:border-t">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <h3 id={id} className="font-medium">{title}</h3>
-        {control(id)}
+        {control?.(id)}
       </div>
       <div className="space-y-2 text-sm text-muted">{children}</div>
     </section>
@@ -83,11 +85,14 @@ function Setting({ title, control, children }: { title: string; control: (labell
 }
 
 function PinyinSetting() {
-  const { pinyin } = useSettings();
+  const { pinyin, tooltips } = useSettings();
   const explanation: Record<PinyinMode, string> = {
-    hover: "Hovering a word with the mouse shows its pinyin and a short gloss. On touch, tap the word.",
+    hover:
+      tooltips === "off"
+        ? "Pinyin would show in the word tooltip when you hover a word, but the word tooltip is off below."
+        : "Pinyin shows in the word tooltip when you hover a word with the mouse.",
     always: "Pinyin is written above every character.",
-    off: "No pinyin over running text. Click or tap a word to open its entry.",
+    off: "No pinyin over running text, not even when hovering.",
   };
   return (
     <Setting
@@ -107,59 +112,84 @@ function PinyinSetting() {
   );
 }
 
-function PopupsSetting() {
-  const { popups } = useSettings();
-  const extension = useExtension();
-  // What the selected mode does right now. "auto" depends on whether ShangHover is active.
+/** Toggle shared by the two pop-up settings. */
+function popupToggle(value: PopupMode, onChange: (v: PopupMode) => void) {
+  return (id: string) => (
+    <Toggle<PopupMode> labelledBy={id} options={[["auto", "auto"], ["on", "always"], ["off", "off"]]} value={value} onChange={onChange} />
+  );
+}
+
+const highlight = "rounded-lg bg-accent-soft px-3 py-2 text-active-fg";
+
+function TooltipSetting() {
+  const { tooltips } = useSettings();
+  const active = useExtension() === "active";
   const explanation: Record<PopupMode, string> = {
-    auto:
-      extension === "active"
-        ? "Auto: ShangHover is active, so when you use a mouse you see its pop-ups instead of zh's. zh's own pop-ups still appear when you tap a word on a touchscreen."
-        : "Auto: zh's own pop-ups show for now. If ShangHover becomes active, it takes over when you use a mouse, and zh's pop-ups stay for touch.",
-    on: "Always: zh's own pop-ups show even when ShangHover is active, so both can appear over the same word.",
-    off: "Off: zh never shows its own pop-ups. Click or tap a word to open it.",
+    auto: active
+      ? "Auto: ShangHover is active, so hovering with the mouse shows its pop-up instead. Tapping a word on a touchscreen still shows zh's tooltip."
+      : "Auto: shows for now. If ShangHover becomes active, it takes over hovering with the mouse, and tapping on a touchscreen keeps showing zh's tooltip.",
+    on: "Always: shows even when ShangHover is active, so both can appear over the same word.",
+    off: "Off: never shows. Tapping a word opens its entry, like a click.",
   };
+  return (
+    <Setting title="Word tooltip" control={popupToggle(tooltips, (tooltips) => updateSettings({ tooltips }))}>
+      <p>
+        Shows a word's pinyin and a short gloss. With a mouse it appears when you hover a word, as long as
+        Pinyin is set to on hover; on a touchscreen, when you tap a word. Clicking a word with the mouse
+        always opens its entry.
+      </p>
+      <p className={highlight}>{explanation[tooltips]}</p>
+    </Setting>
+  );
+}
+
+function SelectionBarSetting() {
+  const { selectionBar } = useSettings();
+  const active = useExtension() === "active";
+  const explanation: Record<PopupMode, string> = {
+    auto: active
+      ? "Auto: ShangHover is active, so the bar is hidden when you select with the mouse. Selecting on a touchscreen still shows it."
+      : "Auto: shows for now. If ShangHover becomes active, the bar is hidden when you select with the mouse, and stays for touch.",
+    on: "Always: shows whenever you select text, with or without ShangHover. The two rarely get in each other's way, since the extension reacts to hovering, not to selecting.",
+    off: "Off: never shows.",
+  };
+  return (
+    <Setting title="Selection bar" control={popupToggle(selectionBar, (selectionBar) => updateSettings({ selectionBar }))}>
+      <p>
+        Appears when you select text, with buttons to look the selection up as a word or a sentence,
+        translate it from English, or ask about it.
+      </p>
+      <p className={highlight}>{explanation[selectionBar]}</p>
+    </Setting>
+  );
+}
+
+function ShangHoverInfo() {
+  const extension = useExtension();
   const status: Record<typeof extension, ReactNode> = {
     checking: "Looking for ShangHover on this page…",
     active: "ShangHover is active on this page.",
-    inactive: "ShangHover is installed but switched off on this page, so zh's pop-ups are showing in its place.",
+    inactive: "ShangHover is installed but switched off on this page, so pop-ups set to auto show as usual.",
     missing: canUseExtension ? (
       <>
         ShangHover isn't installed.{" "}
         <a className={link} href={EXTENSION_URL} target="_blank" rel="noreferrer">Get the extension</a>
       </>
     ) : (
-      "ShangHover isn't available on this device, so zh's own pop-ups are the ones you'll see."
+      "ShangHover isn't available on this device, so pop-ups set to auto always show."
     ),
   };
   return (
-    <Setting
-      title="Built-in pop-ups"
-      control={(id) => (
-        <Toggle<PopupMode>
-          labelledBy={id}
-          options={[["auto", "auto"], ["on", "always"], ["off", "off"]]}
-          value={popups}
-          onChange={(popups) => updateSettings({ popups })}
-        />
-      )}
-    >
-      <p>
-        zh has two pop-ups of its own: the word tooltip, with pinyin and a short gloss, and the bar that
-        appears when you select text, to look the selection up.
-      </p>
-      <p className="rounded-lg bg-accent-soft px-3 py-2 text-active-fg">{explanation[popups]}</p>
-      <h4 className="pt-2 font-medium text-ink">Working with ShangHover</h4>
+    <Setting title="ShangHover">
       <p>
         ShangHover is a browser extension that shows full dictionary entries when you hover Chinese with
         the mouse, on zh and on any other site. Its pop-ups have much more than zh's tooltip, which only
         has room for pinyin and a gloss.
       </p>
       <p>
-        zh and ShangHover detect each other. In auto, while ShangHover is active, zh leaves the mouse to
-        it, so you never get two pop-ups over the same word. Touch isn't affected: the extension only
-        reacts to a mouse, so tapping a word on a phone, a tablet or a touchscreen still shows zh's own
-        tooltip. Switch ShangHover off for this site and zh's pop-ups come back on their own.
+        The pop-ups above set to auto make way for it: while ShangHover is active, they stop showing for
+        the mouse. Touch isn't affected, because the extension only reacts to a mouse. Switch ShangHover
+        off for this site and they come back on their own.
       </p>
       <p className="text-ink">{status[extension]}</p>
     </Setting>

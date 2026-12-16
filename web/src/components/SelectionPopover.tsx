@@ -10,7 +10,7 @@ const btn = "text-pop-fg transition-colors hover:bg-accent hover:text-white";
  * Select any text on the page to send it to the prompt, optionally forcing the kind.
  * Floats over the selection for a mouse; docks to the top for touch, where the browser's
  * own selection menu takes the space next to the selection and its Touch to Search panel
- * the bottom edge (see floating.ts). Follows the pop-ups setting (nativePopups in extension.ts).
+ * the bottom edge (see floating.ts). Follows its pop-up setting (nativePopups in extension.ts).
  */
 export function SelectionPopover() {
   const [sel, setSel] = useState<{ text: string; rect: DOMRect; docked: boolean } | null>(null);
@@ -30,7 +30,7 @@ export function SelectionPopover() {
       const touch = pressedByTouch();
       // A modal dialog makes the page behind it inert, so the bar would be unreachable there.
       const inDialog = s?.anchorNode?.parentElement?.closest("dialog");
-      if (!s || !text || text.length > 500 || inDialog || !nativePopups(touch)) return setSel(null);
+      if (!s || !text || text.length > 500 || inDialog || !nativePopups("selectionBar", touch)) return setSel(null);
       setSel({ text, rect: s.getRangeAt(0).getBoundingClientRect(), docked: touch });
     };
     const onChange = () => {
