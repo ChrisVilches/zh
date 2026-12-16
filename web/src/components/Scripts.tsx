@@ -18,7 +18,7 @@ type Script = keyof typeof LANGS;
 // Marks on a glyph cell (and the matching legend swatch).
 const DIFF_T = "border-pos-n shadow-[inset_0_-3px_0_var(--color-pos-n)]";
 const DIFF_J = "border-pos-d shadow-[inset_0_-3px_0_var(--color-pos-d)]";
-const NOT_USED = "border-dashed opacity-45";
+const NOT_USED = "border-dashed border-pos-v bg-pos-v/10 text-muted";
 
 function Glyphs({ text, script }: { text: string; script: Script }) {
   const { lang, className } = LANGS[script];
@@ -146,16 +146,26 @@ function Swatch({ className }: { className: string }) {
 
 /** Full comparison card: per-character forms, kanji readings, and the LLM's word-level notes. */
 export function JapaneseCard({ rows, word, note }: { rows: ScriptRow[]; word?: JapaneseWord; note?: string }) {
+  // The table only earns its space when some form differs (or a character isn't used in Japanese).
+  const differs = rows.some(
+    (r) => r.traditional !== r.simplified || r.japanese !== r.simplified || r.chars.some((c) => !c.kanji),
+  );
   return (
     <Card title="Traditional & Japanese 繁體・日本">
-      <div className="flex flex-wrap gap-5">
-        {rows.map((r, i) => <CompareTable key={i} row={r} />)}
-      </div>
-      <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
-        <span><Swatch className={DIFF_T} /> traditional differs from simplified</span>
-        <span><Swatch className={DIFF_J} /> Japanese differs from traditional</span>
-        <span><Swatch className={NOT_USED} /> not used in Japanese</span>
-      </div>
+      {differs ? (
+        <>
+          <div className="flex flex-wrap gap-5">
+            {rows.map((r, i) => <CompareTable key={i} row={r} />)}
+          </div>
+          <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
+            <span><Swatch className={DIFF_T} /> traditional differs from simplified</span>
+            <span><Swatch className={DIFF_J} /> Japanese differs from traditional</span>
+            <span><Swatch className={NOT_USED} /> not used in Japanese</span>
+          </div>
+        </>
+      ) : (
+        <div className="text-xs text-muted">Same in simplified, traditional and Japanese</div>
+      )}
       {word && (
         <div className="mt-3 border-t border-dashed border-line pt-2.5">
           <span className={cx("rounded-full px-2 py-px align-middle text-xs font-semibold text-on-tag", RELATIONS[word.relation].className)}>
