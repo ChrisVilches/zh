@@ -1,6 +1,6 @@
 import { useId, useRef, type ReactNode } from "react";
 import { updateSettings, useSettings, type PinyinMode, type PopupMode } from "../settings.ts";
-import { useExtension } from "../extension.ts";
+import { useExtension, type ExtensionState } from "../extension.ts";
 import { cx, Toggle } from "./ui.tsx";
 
 export const link = "text-accent underline-offset-2 hover:underline";
@@ -85,12 +85,9 @@ function Setting({ title, control, children }: { title: string; control?: (label
 }
 
 function PinyinSetting() {
-  const { pinyin, tooltips } = useSettings();
+  const { pinyin } = useSettings();
   const explanation: Record<PinyinMode, string> = {
-    hover:
-      tooltips === "off"
-        ? "Pinyin would show in the word tooltip when you hover a word, but the word tooltip is off below."
-        : "Pinyin shows in the word tooltip when you hover a word with the mouse.",
+    hover: "Pinyin shows in the word tooltip when you hover a word with the mouse, so only while the word tooltip below isn't off.",
     always: "Pinyin is written above every character.",
     off: "No pinyin over running text, not even when hovering.",
   };
@@ -112,35 +109,17 @@ function PinyinSetting() {
   );
 }
 
-/**
- * Control for one of zh's pop-ups. "auto" only differs from "always" alongside ShangHover,
- * so without the extension the choice is just on or off, and "auto" reads as on.
- */
-function popupToggle(value: PopupMode, onChange: (v: PopupMode) => void, installed: boolean) {
-  return (id: string) =>
-    installed ? (
-      <Toggle<PopupMode> labelledBy={id} options={[["auto", "auto"], ["on", "always"], ["off", "off"]]} value={value} onChange={onChange} />
-    ) : (
-      <Toggle<PopupMode>
-        labelledBy={id}
-        options={[["on", "on"], ["off", "off"]]}
-        value={value === "off" ? "off" : "on"}
-        // Keep "auto" for when the extension shows up, rather than turning it into "always".
-        onChange={(v) => (v === "off" || value === "off") && onChange(v)}
-      />
-    );
+/** Control for one of zh's pop-ups. How its choices relate to ShangHover is in ShangHoverInfo. */
+function popupToggle(value: PopupMode, onChange: (v: PopupMode) => void) {
+  return (id: string) => (
+    <Toggle<PopupMode> labelledBy={id} options={[["auto", "auto"], ["on", "always"], ["off", "off"]]} value={value} onChange={onChange} />
+  );
 }
-
-/** Whether ShangHover is on this browser, so its pop-ups may overlap zh's. */
-const useInstalled = () => {
-  const extension = useExtension();
-  return extension === "active" || extension === "inactive";
-};
 
 function TooltipSetting() {
   const { tooltips } = useSettings();
   return (
-    <Setting title="Word tooltip" control={popupToggle(tooltips, (tooltips) => updateSettings({ tooltips }), useInstalled())}>
+    <Setting title="Word tooltip" control={popupToggle(tooltips, (tooltips) => updateSettings({ tooltips }))}>
       <p>
         A word's pinyin and a short gloss, shown when you hover the word with the mouse (if Pinyin is
         set to on hover) or tap it on a touchscreen. With it off, tapping a word opens its entry.
@@ -152,21 +131,27 @@ function TooltipSetting() {
 function SelectionBarSetting() {
   const { selectionBar } = useSettings();
   return (
-    <Setting title="Selection bar" control={popupToggle(selectionBar, (selectionBar) => updateSettings({ selectionBar }), useInstalled())}>
+    <Setting title="Selection bar" control={popupToggle(selectionBar, (selectionBar) => updateSettings({ selectionBar }))}>
       <p>Appears when you select text, with buttons to look it up as a word or a sentence, translate it from English, or ask about it.</p>
     </Setting>
   );
 }
 
-/** How the pop-up settings deal with ShangHover. Only there when it's installed. */
+const extensionStatus: Record<ExtensionState, string> = {
+  checking: "Checking whether ShangHover is installed in this browser…",
+  active: "ShangHover is active on this page.",
+  inactive: "ShangHover is switched off on this page, so auto works like always for now.",
+  missing: "ShangHover isn't installed in this browser, so auto works like always.",
+};
+
+/** How the pop-up settings deal with ShangHover, and whether it's here. */
 function ShangHoverInfo() {
   const extension = useExtension();
-  if (extension !== "active" && extension !== "inactive") return null;
   return (
     <Setting title="Using ShangHover">
       <p>
-        ShangHover's pop-ups can show up on top of zh's tooltip and selection bar when you use the mouse.
-        The auto, always and off choices above are there to decide what happens then:
+        If you also use ShangHover, its pop-ups can show up on top of zh's tooltip and selection bar when
+        you use the mouse. The auto, always and off choices above decide what happens then:
       </p>
       <ul className="list-disc space-y-1 pl-5">
         <li>
@@ -180,11 +165,7 @@ function ShangHoverInfo() {
           <span className="text-ink">Off</span> never shows zh's pop-up.
         </li>
       </ul>
-      <p className="text-ink">
-        {extension === "active"
-          ? "ShangHover is active on this page."
-          : "ShangHover is switched off on this page, so auto works like always for now."}
-      </p>
+      <p className="text-ink">{extensionStatus[extension]}</p>
     </Setting>
   );
 }
