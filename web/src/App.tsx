@@ -99,21 +99,33 @@ function TopBar() {
             </button>
           )}
         </div>
-        <select
-          value={selectValue}
-          onChange={(e) => {
-            const next = e.target.value as Kind | "";
-            if (editingShown) navigate(route.q, next || undefined);
-            else setKind(next);
-          }}
-          title="Force how the query is interpreted"
-          className="border-t border-line bg-transparent px-2.5 py-2 text-muted outline-none sm:border-t-0 sm:border-l sm:py-0"
-        >
-          <option value="">Auto</option>
-          {Object.entries(KIND_LABELS).map(([k, label]) => (
-            <option key={k} value={k}>{label}</option>
-          ))}
-        </select>
+        {/* The native arrow ignores padding, so it's hidden and drawn here with room to breathe. */}
+        <div className="relative flex border-t border-line text-muted sm:border-t-0 sm:border-l">
+          <select
+            value={selectValue}
+            onChange={(e) => {
+              const next = e.target.value as Kind | "";
+              if (editingShown) navigate(route.q, next || undefined);
+              else setKind(next);
+            }}
+            title="Force how the query is interpreted"
+            className="w-full appearance-none bg-transparent py-2 pr-9 pl-2.5 outline-none sm:py-0"
+          >
+            <option value="">Auto</option>
+            {Object.entries(KIND_LABELS).map(([k, label]) => (
+              <option key={k} value={k}>{label}</option>
+            ))}
+          </select>
+          <svg
+            viewBox="0 0 24 24"
+            width="14"
+            height="14"
+            aria-hidden="true"
+            className="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2"
+          >
+            <path d="M6 9l6 6 6-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+          </svg>
+        </div>
       </form>
       {/* Phones: shares the first row with the logo, pushed to the far end. */}
       <div className="ml-auto sm:ml-0">
