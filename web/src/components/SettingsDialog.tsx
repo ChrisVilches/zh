@@ -87,9 +87,9 @@ function Setting({ title, control, children }: { title: string; control?: (label
 function PinyinSetting() {
   const { pinyin } = useSettings();
   const explanation: Record<PinyinMode, string> = {
-    hover: "With the mouse, hovering a word shows its pinyin in the word tooltip, as long as the word tooltip below isn't off.",
-    always: "Pinyin is written above every character.",
-    off: "No pinyin over running text, and none when hovering a word with the mouse.",
+    hover: "With the mouse, hovering a word shows the word tooltip with its pinyin, whenever the word tooltip below shows for the mouse.",
+    always: "Pinyin is written above every character. Hovering a word with the mouse shows nothing.",
+    off: "No pinyin over running text, and hovering a word with the mouse shows nothing.",
   };
   return (
     <Setting
