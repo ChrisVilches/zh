@@ -18,7 +18,10 @@ export interface Settings {
 }
 
 const KEY = "zh.settings";
-const DEFAULTS: Settings = { pinyin: "hover", tooltips: "auto", selectionBar: "on", extensionHintDismissed: false, autoSections: {} };
+// The tooltip defaults to auto because ShangHover's hover popup does the same job, while the
+// selection bar defaults to always because ShangHover has nothing like it. The settings dialog
+// doesn't explain the difference: nobody needs to know the defaults to use it.
+const DEFAULTS: Settings ={ pinyin: "hover", tooltips: "auto", selectionBar: "on", extensionHintDismissed: false, autoSections: {} };
 
 let settings: Settings = load();
 const listeners = new Set<() => void>();

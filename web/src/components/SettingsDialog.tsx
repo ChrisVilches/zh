@@ -112,7 +112,12 @@ function PinyinSetting() {
   );
 }
 
-/** Control for one of zh's pop-ups. How its choices relate to ShangHover is in ShangHoverInfo. */
+/**
+ * Control for one of zh's pop-ups. Its choices are only explained in ShangHoverInfo, off
+ * included even though it has nothing to do with ShangHover: the labels speak for
+ * themselves, and that section's status line says what auto means without the extension.
+ * Explaining them again under each pop-up would repeat the same list twice.
+ */
 function popupToggle(value: PopupMode, onChange: (v: PopupMode) => void) {
   return (id: string) => (
     <Toggle<PopupMode> labelledBy={id} options={[["auto", "auto"], ["on", "always"], ["off", "off"]]} value={value} onChange={onChange} />
