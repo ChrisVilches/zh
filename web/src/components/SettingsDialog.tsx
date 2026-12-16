@@ -87,9 +87,9 @@ function Setting({ title, control, children }: { title: string; control?: (label
 function PinyinSetting() {
   const { pinyin } = useSettings();
   const explanation: Record<PinyinMode, string> = {
-    hover: "Pinyin shows in the word tooltip when you hover a word with the mouse, so only while the word tooltip below isn't off.",
+    hover: "With the mouse, hovering a word shows its pinyin in the word tooltip, as long as the word tooltip below isn't off.",
     always: "Pinyin is written above every character.",
-    off: "No pinyin over running text, not even when hovering.",
+    off: "No pinyin over running text, and none when hovering a word with the mouse.",
   };
   return (
     <Setting
@@ -104,7 +104,10 @@ function PinyinSetting() {
       )}
     >
       <p>{explanation[pinyin]}</p>
-      <p>Headwords and analysed sentences always show their pinyin, whatever this is set to.</p>
+      <p>
+        Whatever this is set to, tapping a word on a touchscreen still shows its pinyin in the word tooltip,
+        and headwords and analysed sentences always show theirs.
+      </p>
     </Setting>
   );
 }
@@ -120,9 +123,14 @@ function TooltipSetting() {
   const { tooltips } = useSettings();
   return (
     <Setting title="Word tooltip" control={popupToggle(tooltips, (tooltips) => updateSettings({ tooltips }))}>
+      <p>A word's pinyin and a short gloss.</p>
       <p>
-        A word's pinyin and a short gloss, shown when you hover the word with the mouse (if Pinyin is
-        set to on hover) or tap it on a touchscreen. With it off, tapping a word opens its entry.
+        With the mouse, it shows next to a word while you hover it (if Pinyin is set to on hover), and
+        clicking the word opens its entry.
+      </p>
+      <p>
+        On a touchscreen, tapping a word shows it as a sheet at the bottom of the screen, with a Look up
+        button to open the entry. With the tooltip off, tapping a word opens its entry straight away.
       </p>
     </Setting>
   );
@@ -133,6 +141,10 @@ function SelectionBarSetting() {
   return (
     <Setting title="Selection bar" control={popupToggle(selectionBar, (selectionBar) => updateSettings({ selectionBar }))}>
       <p>Appears when you select text, with buttons to look it up as a word or a sentence, translate it from English, or ask about it.</p>
+      <p>
+        With the mouse it floats over the selection. On a touchscreen it sits at the top of the screen,
+        out of the way of the browser's own selection menu.
+      </p>
     </Setting>
   );
 }
