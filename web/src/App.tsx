@@ -10,8 +10,17 @@ import { link, SettingsButton } from "./components/SettingsDialog.tsx";
 import { Tooltip } from "./components/Zh.tsx";
 import { EnTextEntry, GrammarEntry, HanziEntry, QuestionEntry, WordEntry, ZhTextEntry } from "./entries/entries.tsx";
 
+const HOME_TITLE = document.title;
+const TITLE_MAX = 40;
+
 export function App() {
   const route = useRoute();
+  useEffect(() => {
+    // Count code points, not UTF-16 units, so the cut never splits a character.
+    const chars = [...route.q.replace(/\s+/g, " ")];
+    const q = chars.length > TITLE_MAX ? `${chars.slice(0, TITLE_MAX - 1).join("").trimEnd()}…` : chars.join("");
+    document.title = q ? `zh · ${q}` : HOME_TITLE;
+  }, [route.q]);
   return (
     <>
       <TopBar />
