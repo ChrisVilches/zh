@@ -13,7 +13,6 @@ import { EnTextEntry, GrammarEntry, HanziEntry, QuestionEntry, WordEntry, ZhText
 const TITLE_MAX = 40;
 
 function pageTitle(q: string) {
-  if (!q) return "zh · Chinese study";
   // Count code points, not UTF-16 units, so the cut never splits a character.
   const chars = [...q.replace(/\s+/g, " ")];
   return `zh · ${chars.length > TITLE_MAX ? `${chars.slice(0, TITLE_MAX - 1).join("").trimEnd()}…` : chars.join("")}`;
@@ -23,8 +22,8 @@ export function App() {
   const route = useRoute();
   return (
     <>
-      {/* The only <title>: index.html has none, so there's no second one in <head>. */}
-      <title>{pageTitle(route.q)}</title>
+      {/* React puts this ahead of index.html's <title>, which shows again on the home page. */}
+      {route.q && <title>{pageTitle(route.q)}</title>}
       <TopBar />
       <main className="mx-auto max-w-230 px-3 pt-4 pb-20 sm:px-5 sm:pt-6 sm:pb-30">{route.q ? <EntryView q={route.q} kind={route.kind} /> : <Home />}</main>
       <Footer />
