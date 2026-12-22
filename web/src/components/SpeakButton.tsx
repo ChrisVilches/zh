@@ -19,7 +19,7 @@ export function SpeakButton({ text, className = "" }: { text: string; className?
     if (state === "playing" || state === "loading") return current?.stop();
     current?.stop();
     // Bump `v` when the server's audio changes: responses are cached as immutable per URL.
-    const audio = new Audio(`/api/tts?text=${encodeURIComponent(text)}&v=2`);
+    const audio = new Audio(`/api/tts?text=${encodeURIComponent(text)}&v=3`);
     const stop = () => {
       audio.pause();
       if (current?.audio === audio) current = null;
