@@ -1,9 +1,19 @@
-import { useId, useRef, type ReactNode } from "react";
+import { Fragment, useId, useRef, type ReactNode } from "react";
 import { updateSettings, useSettings, type PinyinMode, type PopupMode } from "../settings.ts";
-import { useExtension, type ExtensionState } from "../extension.ts";
+import { canUseExtension, EXTENSION_LINKS, useExtension, type ExtensionState } from "../extension.ts";
 import { cx, Toggle } from "./ui.tsx";
 
 export const link = "text-accent underline-offset-2 hover:underline";
+
+/** Every place to get ShangHover, separated by dots. */
+export function ExtensionLinks() {
+  return EXTENSION_LINKS.map(({ label, href }, i) => (
+    <Fragment key={href}>
+      {i > 0 && " · "}
+      <a className={link} href={href} target="_blank" rel="noreferrer">{label}</a>
+    </Fragment>
+  ));
+}
 
 /**
  * Gear button in the top bar and the settings dialog it opens. A native modal <dialog>
@@ -182,7 +192,10 @@ function ShangHoverInfo() {
           <span className="text-ink">Off</span> never shows zh's pop-up.
         </li>
       </ul>
-      <p className="text-ink">{extensionStatus[extension]}</p>
+      <p className="text-ink">
+        {extensionStatus[extension]}
+        {extension === "missing" && canUseExtension && <> Get it from <ExtensionLinks />.</>}
+      </p>
     </Setting>
   );
 }

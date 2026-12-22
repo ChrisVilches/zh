@@ -31,14 +31,14 @@ All Chinese text on the page, including LLM output, goes through `<T>` (`web/src
 
 ## Pop-ups and the ShangHover extension
 
-The word tooltip and the selection popover are fallbacks for [ShangHover](https://github.com/ChrisVilches), a sibling browser extension that shows full dictionary entries when hovering Chinese on any site. `index.html` asks it with `<meta name="shanghover">`, and it answers with `<html data-shanghover="active|inactive">` (`web/src/extension.ts`). No attribute 1.5 s after the page loads means it isn't installed.
+The word tooltip and the selection popover are fallbacks for [ShangHover](https://github.com/ChrisVilches/ShangHover) ([Chrome Web Store](https://chromewebstore.google.com/detail/shanghover-%E2%80%93-chinese-hove/ifajdeeadlmcjcobbhibghdnjpocjone)), a sibling browser extension that shows full dictionary entries when hovering Chinese on any site. `index.html` asks it with `<meta name="shanghover">`, and it answers with `<html data-shanghover="active|inactive">` (`web/src/extension.ts`). No attribute 1.5 s after the page loads means it isn't installed.
 
 **Built-in pop-ups** in the footer (saved in `localStorage` under `zh.settings`), with a line under it explaining what the selected mode does right now:
 - **auto** (default): touch always gets the built-in pop-ups. The mouse gets them unless ShangHover is active on the page, so a phone, a desktop without the extension, or one where it's switched off for the site keeps working as before.
 - **always**: the built-in pop-ups show even with the extension, so both appear for the mouse.
 - **off**: no built-in pop-ups. A tap opens the word, like a click.
 
-When the extension isn't detected, the footer links to it, and Home shows a dismissible suggestion to install it. Both appear only on mouse devices (`(hover: hover) and (pointer: fine)`), since mobile browsers mostly can't install extensions.
+When the extension isn't detected, the footer, the settings and a dismissible suggestion on Home link to every place to get it (`EXTENSION_LINKS`), all listed instead of picking one by browser. They appear only on mouse devices (`(hover: hover) and (pointer: fine)`), since mobile browsers mostly can't install extensions.
 
 ## Japanese comparison
 

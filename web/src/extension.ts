@@ -7,8 +7,15 @@ import { getSettings } from "./settings.ts";
 // its hover lookups are on here, "inactive" when the user switched them off or disabled
 // the site. No attribute means it isn't installed, or hasn't started yet.
 
-// The author's GitHub profile until the extension has a repository of its own.
-export const EXTENSION_URL = "https://github.com/ChrisVilches";
+// Where to get the extension. All of them are listed instead of picking one by browser;
+// the repository is for anyone whose browser has no store listing.
+export const EXTENSION_LINKS = [
+  {
+    label: "Chrome Web Store",
+    href: "https://chromewebstore.google.com/detail/shanghover-%E2%80%93-chinese-hove/ifajdeeadlmcjcobbhibghdnjpocjone",
+  },
+  { label: "GitHub", href: "https://github.com/ChrisVilches/ShangHover" },
+];
 
 export type ExtensionState = "checking" | "active" | "inactive" | "missing";
 
