@@ -3,6 +3,7 @@ import path from "node:path";
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { SonioxNodeClient } from "@soniox/node";
+import { toSimplified } from "./cedict.ts";
 
 // Text-to-speech via Soniox (REST, tts-rt-v2). Generated audio is cached on disk, keyed by
 // everything that affects the output, so each word/sentence is synthesized (and billed) once.
@@ -32,9 +33,12 @@ export function ttsEnabled(): boolean {
   return client !== null;
 }
 
-/** MP3 audio for Mandarin `text` (simplified characters; Soniox doesn't support traditional). */
+/** MP3 audio for Mandarin `text`, in simplified or traditional characters. */
 export async function speech(text: string): Promise<Buffer> {
   if (!client) throw new TtsUnavailableError("Text-to-speech is not configured (set SONIOX_API_KEY).");
+  // Soniox doesn't support traditional characters, and ones shared with Japanese can get a
+  // Japanese reading (誰 came out as "dare").
+  text = toSimplified(text);
   // Without closing punctuation the model doesn't know the utterance is over, and a lone
   // character tends to run on into invented syllables (厉 came out as 丽姐, 荔枝甄...).
   const sentence = /\p{P}$/u.test(text) ? text : `${text}。`;

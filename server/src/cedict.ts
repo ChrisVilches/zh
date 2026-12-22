@@ -15,6 +15,7 @@ const CEDICT_PATH = path.join(here, "..", "data", "cedict.txt");
 
 const bySimplified = new Map<string, CedictEntry[]>();
 const byTraditional = new Map<string, CedictEntry[]>();
+let longestHeadword = 1; // in characters, bounds toSimplified's longest match
 
 const LINE_RE = /^(\S+) (\S+) \[([^\]]*)\] \/(.*)\/$/;
 
@@ -38,6 +39,7 @@ export function loadCedict(): number {
     };
     push(bySimplified, simplified, entry);
     if (traditional !== simplified) push(byTraditional, traditional, entry);
+    longestHeadword = Math.max(longestHeadword, [...traditional].length, [...simplified].length);
     count++;
   }
   return count;
@@ -57,6 +59,27 @@ export function lookup(word: string): CedictEntry[] {
 
 export function hasWord(word: string): boolean {
   return bySimplified.has(word) || byTraditional.has(word);
+}
+
+/**
+ * Traditional characters -> simplified, by longest dictionary match so the word decides
+ * ambiguous characters (乾淨 -> 干净, 乾隆 stays). A character valid in both scripts (著, 乾) is
+ * converted only when the text has some traditional-only character (看著頭髮 -> 看着头发), so
+ * simplified text comes back unchanged. Anything the dictionary doesn't know is kept as is.
+ */
+export function toSimplified(text: string): string {
+  const chars = [...text];
+  const traditional = chars.some((c) => byTraditional.has(c) && !bySimplified.has(c));
+  let out = "";
+  for (let i = 0; i < chars.length; ) {
+    let n = Math.min(longestHeadword, chars.length - i);
+    let word = chars.slice(i, i + n).join("");
+    while (n > 1 && !hasWord(word)) word = chars.slice(i, i + --n).join("");
+    const trad = traditional || !bySimplified.has(word) ? byTraditional.get(word) : undefined;
+    out += trad ? [...trad].sort((a, b) => noise(a) - noise(b))[0].simplified : word;
+    i += n;
+  }
+  return out;
 }
 
 /** Short English gloss for hover tooltips. Skips "variant of"/surname-only noise when possible. */
