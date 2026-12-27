@@ -117,9 +117,9 @@
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-accent;
   }
-  /* Solid and inverted: accent-soft is the background of inline code and several panels, so a tint of it would vanish there. */
+  /* Stronger than accent-soft, which inline code and several panels use as their background. */
   ::selection {
-    @apply bg-accent text-paper;
+    @apply bg-accent/40;
   }
   /* The page behind a modal dialog stays put. */
   html:has(dialog[open]) {
