@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { fetchEntry, fetchInfo, peekEntry } from "./api.ts";
 import { getHistory, navigate, replaceRoute, useRoute } from "./nav.ts";
 import { updateSettings, useSettings } from "./settings.ts";
+import { isBookmarked, toggleBookmark, useBookmarks } from "./bookmarks.ts";
 import { canUseExtension, useExtension } from "./extension.ts";
 import { KIND_LABELS, type Entry, type Kind } from "./types.ts";
 import { ErrorBox, IconButton, Pill, Spinner } from "./components/ui.tsx";
@@ -217,9 +218,28 @@ function EntryView({ q, kind }: { q: string; kind?: Kind }) {
           {KIND_LABELS[entry.kind]}
         </span>
         <IconButton title="Regenerate this entry" onClick={() => setNonce((n) => n + 1)}>↻</IconButton>
+        <BookmarkButton query={entry.query} kind={entry.kind} />
       </div>
       {renderEntry(entry)}
     </article>
+  );
+}
+
+// Not ☆/★: those pin a section to load automatically.
+function BookmarkButton({ query, kind }: { query: string; kind: Kind }) {
+  const on = isBookmarked(useBookmarks(), query, kind);
+  return (
+    <IconButton title={on ? "Remove bookmark" : "Bookmark"} active={on} onClick={() => toggleBookmark(query, kind)}>
+      <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" className="-mt-0.5 inline-block align-middle">
+        <path
+          d="M6 3.5h12v17l-6-4.5-6 4.5z"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinejoin="round"
+          fill={on ? "currentColor" : "none"}
+        />
+      </svg>
+    </IconButton>
   );
 }
 
@@ -244,8 +264,29 @@ const SAMPLES: [string, Kind | undefined][] = [
   ["画蛇添足", undefined],
 ];
 
+/** A Pill with the entry's type and a button to remove the bookmark. */
+function BookmarkChip({ query, kind }: { query: string; kind: Kind }) {
+  return (
+    <span className="inline-flex items-center rounded-full border border-line bg-paper font-zh-sans shadow-xs transition-colors hover:border-accent">
+      <button className="py-1.5 pl-3.5 transition-colors hover:text-accent" onClick={() => navigate(query, kind)}>
+        {query}
+        <span className="ml-1.5 font-sans text-xs text-muted">{KIND_LABELS[kind]}</span>
+      </button>
+      <button
+        title="Remove bookmark"
+        aria-label="Remove bookmark"
+        className="py-1.5 pr-3 pl-2 text-xs text-muted transition-colors hover:text-accent"
+        onClick={() => toggleBookmark(query, kind)}
+      >
+        ✕
+      </button>
+    </span>
+  );
+}
+
 function Home() {
   const history = getHistory();
+  const bookmarks = useBookmarks();
   return (
     <div className="pt-[10vh] text-center">
       <h1 className="m-0 inline-flex items-center gap-4.5 text-7xl/none font-semibold tracking-tight">
@@ -256,11 +297,25 @@ function Home() {
         Type a word, a character, a sentence, English, a grammar pattern, or just ask a question.
         Hover any Chinese for pinyin, click it to look it up, or select text to query it.
       </p>
-      <div className="my-4 flex flex-wrap justify-center gap-2">
-        {SAMPLES.map(([s, k]) => (
-          <Pill key={s} onClick={() => navigate(s, k)}>{s}</Pill>
-        ))}
-      </div>
+      {/* The samples only fill in until something is bookmarked. Nothing shows while the
+          bookmarks load, so the samples don't flash before being replaced. */}
+      {bookmarks?.length === 0 && (
+        <div className="my-4 flex flex-wrap justify-center gap-2">
+          {SAMPLES.map(([s, k]) => (
+            <Pill key={s} onClick={() => navigate(s, k)}>{s}</Pill>
+          ))}
+        </div>
+      )}
+      {!!bookmarks?.length && (
+        <>
+          <h3 className="mt-9 mb-2.5 text-[13px] font-semibold tracking-[.08em] text-muted uppercase">Bookmarks</h3>
+          <div className="my-4 flex flex-wrap justify-center gap-2">
+            {bookmarks.map((b) => (
+              <BookmarkChip key={`${b.kind}|${b.query}`} query={b.query} kind={b.kind} />
+            ))}
+          </div>
+        </>
+      )}
       {history.length > 0 && (
         <>
           <h3 className="mt-9 mb-2.5 text-[13px] font-semibold tracking-[.08em] text-muted uppercase">Recent</h3>

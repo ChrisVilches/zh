@@ -1,5 +1,6 @@
 import express, { type NextFunction, type Request, type Response } from "express";
 import { pinyin } from "pinyin-pro";
+import { addBookmark, listBookmarks, removeBookmark, type Bookmark } from "./bookmarks.ts";
 import { cached } from "./cache.ts";
 import { createHash } from "node:crypto";
 import { z } from "zod";
@@ -110,6 +111,31 @@ app.post("/api/section", async (req, res) => {
     Boolean(refresh),
   );
   res.json(data);
+});
+
+// Bookmarks: each change answers with the whole list, so the client can resync from it.
+app.get("/api/bookmarks", (_req, res) => {
+  res.json(listBookmarks());
+});
+
+function parseBookmark(body: unknown): Bookmark | undefined {
+  const { query, kind } = (body ?? {}) as { query?: unknown; kind?: unknown };
+  if (typeof query !== "string" || !query.trim() || query.length > 2000 || !isKind(kind)) return undefined;
+  return { query, kind };
+}
+
+app.post("/api/bookmarks", (req, res) => {
+  const b = parseBookmark(req.body);
+  if (!b) return res.status(400).json({ error: "Bad request" });
+  addBookmark(b);
+  res.json(listBookmarks());
+});
+
+app.delete("/api/bookmarks", (req, res) => {
+  const b = parseBookmark(req.body);
+  if (!b) return res.status(400).json({ error: "Bad request" });
+  removeBookmark(b);
+  res.json(listBookmarks());
 });
 
 // Shown in the page footer; one model serves every query.

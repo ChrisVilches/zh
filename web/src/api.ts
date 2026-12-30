@@ -1,7 +1,7 @@
 import type { Entry, Kind } from "./types.ts";
 
-async function post<T>(url: string, body: unknown): Promise<T> {
-  const res = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+async function post<T>(url: string, body: unknown, method = "POST"): Promise<T> {
+  const res = await fetch(url, { method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
   const data = await res.json().catch(() => ({ error: `HTTP ${res.status}` }));
   if (!res.ok) throw new Error(data.error ?? `HTTP ${res.status}`);
   return data as T;
@@ -95,6 +95,21 @@ export function fetchInfo(): Promise<Info> {
   info ??= fetch("/api/info").then((r) => r.json());
   return info;
 }
+
+export interface Bookmark {
+  query: string;
+  kind: Kind;
+}
+
+// Each call answers with the whole list, newest first.
+export async function fetchBookmarks(): Promise<Bookmark[]> {
+  const res = await fetch("/api/bookmarks");
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.json();
+}
+
+export const addBookmark = (b: Bookmark) => post<Bookmark[]>("/api/bookmarks", b);
+export const removeBookmark = (b: Bookmark) => post<Bookmark[]>("/api/bookmarks", b, "DELETE");
 
 export function fetchGloss(word: string): Promise<Gloss> {
   let p = glosses.get(word);

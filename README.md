@@ -21,6 +21,10 @@ Text-to-speech (optional): `SONIOX_API_KEY` enables the 🔊 buttons on the main
 3. **Sections ("pimping").** Each kind has extra sections (synonyms, examples, collocations, usage, character breakdown, pronunciation, related words, paraphrases, grammar in depth, …). The UI loads one when you open it with `POST /api/section`. ☆ pins a section so it loads automatically for every entry of that kind.
 4. **Caching.** Every LLM result is stored in `server/data/cache.sqlite`, and the client also caches in memory. The URL holds `?q=&k=`, so browser back/forward walk the navigation stack instantly. Bump `CACHE_VERSION` in `server/src/index.ts` after changing prompts or schemas. To clear the cache, run `npm run clear-cache` (everything) or `npm run clear-cache -- 学习` (one query); it is safe while the server runs.
 
+## Bookmarks
+
+The bookmark button next to ↻ on an entry saves it as its query and the type it's shown as, so `是…的` as Grammar and as a Question are separate bookmarks. Home lists them newest first, each with ✕ to remove it, in place of the sample queries, which show only while there are none. They're kept on the server in `server/data/bookmarks.sqlite` (`GET`/`POST`/`DELETE /api/bookmarks`), so every device sees the same list, and `npm run clear-cache` doesn't touch them.
+
 ## Reading help everywhere
 
 All Chinese text on the page, including LLM output, goes through `<T>` (`web/src/components/Zh.tsx`):
