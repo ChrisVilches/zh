@@ -274,7 +274,7 @@ function BookmarkChip({ query, kind }: { query: string; kind: Kind }) {
         className="py-1.5 pl-3.5 text-ink no-underline transition-colors hover:text-accent"
       >
         {query}
-        <span className="ml-1.5 font-sans text-xs text-muted">{KIND_LABELS[kind]}</span>
+        <span className="ml-1.5 font-sans text-[11px] text-muted">{KIND_LABELS[kind]}</span>
       </a>
       <button
         title="Remove bookmark"
