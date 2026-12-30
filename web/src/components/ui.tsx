@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { fetchSection } from "../api.ts";
-import { navigate, openWord } from "../nav.ts";
+import { entryHref, linkClick, navigate, openWord } from "../nav.ts";
 import { toggleAutoSection, useSettings } from "../settings.ts";
 import type { Kind } from "../types.ts";
 import { T } from "./Zh.tsx";
@@ -87,18 +87,22 @@ export function IconButton({
   );
 }
 
-/** Rounded suggestion button (home samples, history, follow-up questions). */
-export function Pill({ children, subtle, onClick }: { children: ReactNode; subtle?: boolean; onClick: () => void }) {
+/**
+ * Rounded suggestion link (home samples, history, follow-up questions). A real link, so it
+ * can be opened in a new tab or window.
+ */
+export function Pill({ children, subtle, q, kind }: { children: ReactNode; subtle?: boolean; q: string; kind?: Kind }) {
   return (
-    <button
+    <a
+      href={entryHref(q, kind)}
+      onClick={linkClick(q, kind)}
       className={cx(
-        "rounded-full border border-line bg-paper font-zh-sans transition-colors hover:border-accent hover:text-accent",
+        "rounded-full border border-line bg-paper font-zh-sans text-ink no-underline transition-colors hover:border-accent hover:text-accent",
         subtle ? "px-3 py-0.5 text-[13px]" : "px-3.5 py-1.5 shadow-xs",
       )}
-      onClick={onClick}
     >
       {children}
-    </button>
+    </a>
   );
 }
 

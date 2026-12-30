@@ -325,7 +325,7 @@ export function QuestionEntry({ entry }: { entry: EntryOf<"question"> }) {
       {b.follow_ups.length > 0 && (
         <div className="my-4 flex flex-wrap gap-2">
           {b.follow_ups.map((f, i) => (
-            <Pill key={i} onClick={() => navigate(f)}>{f}</Pill>
+            <Pill key={i} q={f}>{f}</Pill>
           ))}
         </div>
       )}

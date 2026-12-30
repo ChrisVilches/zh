@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { fetchEntry, fetchInfo, peekEntry } from "./api.ts";
-import { getHistory, navigate, replaceRoute, useRoute } from "./nav.ts";
+import { entryHref, getHistory, linkClick, navigate, replaceRoute, useRoute } from "./nav.ts";
 import { updateSettings, useSettings } from "./settings.ts";
 import { isBookmarked, toggleBookmark, useBookmarks } from "./bookmarks.ts";
 import { canUseExtension, useExtension } from "./extension.ts";
@@ -268,10 +268,14 @@ const SAMPLES: [string, Kind | undefined][] = [
 function BookmarkChip({ query, kind }: { query: string; kind: Kind }) {
   return (
     <span className="inline-flex items-center rounded-full border border-line bg-paper font-zh-sans shadow-xs transition-colors hover:border-accent">
-      <button className="py-1.5 pl-3.5 transition-colors hover:text-accent" onClick={() => navigate(query, kind)}>
+      <a
+        href={entryHref(query, kind)}
+        onClick={linkClick(query, kind)}
+        className="py-1.5 pl-3.5 text-ink no-underline transition-colors hover:text-accent"
+      >
         {query}
         <span className="ml-1.5 font-sans text-xs text-muted">{KIND_LABELS[kind]}</span>
-      </button>
+      </a>
       <button
         title="Remove bookmark"
         aria-label="Remove bookmark"
@@ -302,7 +306,7 @@ function Home() {
       {bookmarks?.length === 0 && (
         <div className="my-4 flex flex-wrap justify-center gap-2">
           {SAMPLES.map(([s, k]) => (
-            <Pill key={s} onClick={() => navigate(s, k)}>{s}</Pill>
+            <Pill key={s} q={s} kind={k}>{s}</Pill>
           ))}
         </div>
       )}
@@ -321,7 +325,7 @@ function Home() {
           <h3 className="mt-9 mb-2.5 text-[13px] font-semibold tracking-[.08em] text-muted uppercase">Recent</h3>
           <div className="my-4 flex flex-wrap justify-center gap-2">
             {history.slice(0, 30).map((h) => (
-              <Pill key={h} subtle onClick={() => navigate(h)}>{h}</Pill>
+              <Pill key={h} subtle q={h}>{h}</Pill>
             ))}
           </div>
         </>

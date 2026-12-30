@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from "react";
+import { useSyncExternalStore, type MouseEvent } from "react";
 import type { Kind } from "./types.ts";
 
 // The current prompt lives in the URL (?q=...&k=...), so browser back/forward walk the
@@ -38,6 +38,21 @@ export function navigate(q: string, kind?: Kind) {
   emit();
   window.scrollTo({ top: 0 });
   addHistory(q);
+}
+
+/** The URL of an entry, for real links that can be opened in a new tab or window. */
+export const entryHref = (q: string, kind?: Kind) => url({ q: q.trim(), kind });
+
+/**
+ * Click handler for a link made with entryHref: a plain click navigates in place, while
+ * modifier and middle clicks are left to the browser (new tab, new window…).
+ */
+export function linkClick(q: string, kind?: Kind) {
+  return (e: MouseEvent) => {
+    if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    navigate(q, kind);
+  };
 }
 
 /** Pin the resolved kind into the URL without adding a history step. */
