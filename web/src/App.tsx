@@ -288,6 +288,22 @@ function BookmarkChip({ query, kind }: { query: string; kind: Kind }) {
   );
 }
 
+// Varied widths so the placeholders read as words of different lengths.
+const SKELETON_WIDTHS = ["w-20", "w-28", "w-36", "w-24", "w-32"];
+
+function BookmarksSkeleton() {
+  return (
+    <div aria-hidden="true" className="motion-safe:animate-pulse">
+      <div className="mx-auto mt-9 mb-2.5 h-[13px] w-24 rounded-sm bg-hover" />
+      <div className="my-4 flex flex-wrap justify-center gap-2">
+        {SKELETON_WIDTHS.map((w, i) => (
+          <span key={i} className={`h-9 ${w} rounded-full border border-line bg-hover`} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function Home() {
   const history = getHistory();
   const bookmarks = useBookmarks();
@@ -301,8 +317,9 @@ function Home() {
         Type a word, a character, a sentence, English, a grammar pattern, or just ask a question.
         Hover any Chinese for pinyin, click it to look it up, or select text to query it.
       </p>
-      {/* The samples only fill in until something is bookmarked. Nothing shows while the
-          bookmarks load, so the samples don't flash before being replaced. */}
+      {/* The samples only fill in until something is bookmarked. While the bookmarks load,
+          placeholders shaped like a few of them hold the space. */}
+      {!bookmarks && <BookmarksSkeleton />}
       {bookmarks?.length === 0 && (
         <div className="my-4 flex flex-wrap justify-center gap-2">
           {SAMPLES.map(([s, k]) => (
