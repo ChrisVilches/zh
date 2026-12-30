@@ -6,6 +6,7 @@ import {
   tilePy, Toggle, WordChip,
 } from "../components/ui.tsx";
 import { JapaneseCard, ScriptLine } from "../components/Scripts.tsx";
+import { CopyButton } from "../components/CopyButton.tsx";
 import { SpeakButton } from "../components/SpeakButton.tsx";
 import { Ruby, T } from "../components/Zh.tsx";
 import * as V from "./sectionViews.tsx";
@@ -48,7 +49,7 @@ export function WordEntry({ entry }: { entry: EntryOf<"word"> }) {
       <Head>
         <Ruby className="font-zh text-[64px]/[1.1] font-semibold" text={b.headword} reading={b.pinyin} />
         <div>
-          <HeadPinyin>{b.pinyin} <SpeakButton text={b.headword} /></HeadPinyin>
+          <HeadPinyin>{b.pinyin} <CopyButton text={query} /> <SpeakButton text={b.headword} /></HeadPinyin>
           {local.scripts ? <ScriptLine rows={local.scripts} /> : b.traditional !== b.headword && <Traditional text={b.traditional} />}
           <Gloss>{b.gloss_en}</Gloss>
           <Badges>
@@ -129,7 +130,7 @@ export function HanziEntry({ entry }: { entry: EntryOf<"hanzi"> }) {
           {b.char}
         </div>
         <div>
-          <HeadPinyin>{b.readings.map((r) => r.pinyin).join(" · ")} <SpeakButton text={b.char} /></HeadPinyin>
+          <HeadPinyin>{b.readings.map((r) => r.pinyin).join(" · ")} <CopyButton text={query} /> <SpeakButton text={b.char} /></HeadPinyin>
           {local.scripts ? <ScriptLine rows={local.scripts} /> : b.traditional !== b.char && <Traditional text={b.traditional} />}
           <Gloss>{b.gloss_en}</Gloss>
           <Badges>
@@ -183,7 +184,7 @@ export function ZhTextEntry({ entry }: { entry: EntryOf<"zh_text"> }) {
   return (
     <>
       <Head column>
-        <div className="font-zh text-[32px]/[1.5] font-medium"><T>{b.text}</T> <SpeakButton text={b.text} /></div>
+        <div className="font-zh text-[32px]/[1.5] font-medium"><T>{b.text}</T> <CopyButton text={query} /> <SpeakButton text={b.text} /></div>
         <Gloss>{b.translation}</Gloss>
         <div className="text-muted">Literally: {b.literal}</div>
         <Badges><Badge>{b.register}</Badge></Badges>
