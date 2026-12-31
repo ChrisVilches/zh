@@ -238,11 +238,6 @@ function EntryLoading({ q }: { q: string }) {
       <blockquote className={`m-0 border-l-4 border-accent py-1 pl-4 wrap-anywhere ${han ? "font-zh text-4xl/tight" : "text-xl/snug"}`}>
         {q}
       </blockquote>
-      <div aria-hidden="true" className="mt-8 space-y-3 motion-safe:animate-pulse">
-        {["w-1/3", "w-full", "w-5/6", "w-2/3"].map((w) => (
-          <div key={w} className={`h-3.5 ${w} rounded-sm bg-hover`} />
-        ))}
-      </div>
     </div>
   );
 }
