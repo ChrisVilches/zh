@@ -61,39 +61,42 @@ function CompareTable({ row }: { row: ScriptRow }) {
       </div>
     );
   }
+  // Long words outgrow the card, so the table scrolls sideways instead of stretching the page.
   return (
-    <table className="border-separate border-spacing-1">
-      <tbody>
-        {(Object.keys(LANGS) as Script[]).map((s) => (
-          <tr key={s}>
-            <th className="pr-1.5 text-right font-zh-sans text-xs font-medium text-muted">{LANGS[s].label}</th>
-            {row.chars.map((c, i) => {
-              const clickable = s !== "japanese";
-              return (
-                <td
-                  key={i}
-                  className={cx(
-                    "rounded-md border border-line bg-canvas p-0",
-                    s === "traditional" && c.traditional !== c.simplified && DIFF_T,
-                    s === "japanese" && c.japanese !== c.traditional && DIFF_J,
-                    s === "japanese" && !c.kanji && NOT_USED,
-                  )}
-                >
-                  <button
-                    className="block px-2.5 py-1.5 text-[34px] leading-none transition-colors enabled:hover:text-accent"
-                    disabled={!clickable}
-                    title={s === "japanese" ? (c.kanji ? undefined : "Not used in Japanese") : `Look up ${c[s]}`}
-                    onClick={() => clickable && openWord(c[s])}
+    <div className="max-w-full overflow-x-auto">
+      <table className="border-separate border-spacing-1">
+        <tbody>
+          {(Object.keys(LANGS) as Script[]).map((s) => (
+            <tr key={s}>
+              <th className="pr-1.5 text-right font-zh-sans text-xs font-medium text-muted">{LANGS[s].label}</th>
+              {row.chars.map((c, i) => {
+                const clickable = s !== "japanese";
+                return (
+                  <td
+                    key={i}
+                    className={cx(
+                      "rounded-md border border-line bg-canvas p-0",
+                      s === "traditional" && c.traditional !== c.simplified && DIFF_T,
+                      s === "japanese" && c.japanese !== c.traditional && DIFF_J,
+                      s === "japanese" && !c.kanji && NOT_USED,
+                    )}
                   >
-                    <Glyphs text={c[s]} script={s} />
-                  </button>
-                </td>
-              );
-            })}
-          </tr>
-        ))}
-      </tbody>
-    </table>
+                    <button
+                      className="block px-2.5 py-1.5 text-[34px] leading-none transition-colors enabled:hover:text-accent"
+                      disabled={!clickable}
+                      title={s === "japanese" ? (c.kanji ? undefined : "Not used in Japanese") : `Look up ${c[s]}`}
+                      onClick={() => clickable && openWord(c[s])}
+                    >
+                      <Glyphs text={c[s]} script={s} />
+                    </button>
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
