@@ -5,7 +5,7 @@ import { updateSettings, useSettings } from "./settings.ts";
 import { isBookmarked, toggleBookmark, useBookmarks } from "./bookmarks.ts";
 import { canUseExtension, useExtension } from "./extension.ts";
 import { KIND_LABELS, type Entry, type Kind } from "./types.ts";
-import { ErrorBox, IconButton, Pill, Spinner } from "./components/ui.tsx";
+import { Dot, ErrorBox, IconButton, Pill } from "./components/ui.tsx";
 import { SelectionPopover } from "./components/SelectionPopover.tsx";
 import { ExtensionLinks, SettingsButton } from "./components/SettingsDialog.tsx";
 import { Tooltip } from "./components/Zh.tsx";
@@ -209,7 +209,7 @@ function EntryView({ q, kind }: { q: string; kind?: Kind }) {
 
   if (state.error) return <ErrorBox error={state.error} onRetry={() => setNonce((n) => n + 1)} />;
   const entry = state.entry;
-  if (!entry || entry.query !== q || (kind && entry.kind !== kind)) return <Spinner label={`Looking up ${q}…`} />;
+  if (!entry || entry.query !== q || (kind && entry.kind !== kind)) return <EntryLoading q={q} />;
 
   return (
     <article>
@@ -223,6 +223,27 @@ function EntryView({ q, kind }: { q: string; kind?: Kind }) {
       </div>
       {renderEntry(entry)}
     </article>
+  );
+}
+
+// The query gets its own block under the status line, so English queries don't run into "Looking up".
+function EntryLoading({ q }: { q: string }) {
+  const han = /\p{Script=Han}/u.test(q);
+  return (
+    <div role="status" aria-live="polite">
+      <div className="mb-3 flex items-center gap-2 text-xs tracking-wide text-muted uppercase">
+        <Dot small />
+        Looking up
+      </div>
+      <blockquote className={`m-0 border-l-4 border-accent py-1 pl-4 wrap-anywhere ${han ? "font-zh text-4xl/tight" : "text-xl/snug"}`}>
+        {q}
+      </blockquote>
+      <div aria-hidden="true" className="mt-8 space-y-3 motion-safe:animate-pulse">
+        {["w-1/3", "w-full", "w-5/6", "w-2/3"].map((w) => (
+          <div key={w} className={`h-3.5 ${w} rounded-sm bg-hover`} />
+        ))}
+      </div>
+    </div>
   );
 }
 
