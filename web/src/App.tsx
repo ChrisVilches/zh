@@ -64,13 +64,14 @@ function TopBar() {
 
   return (
     <header className="sticky top-0 z-10 flex flex-wrap items-center gap-3 border-b border-line bg-canvas/85 px-3 py-2 backdrop-blur-md sm:flex-nowrap sm:px-5 sm:py-2.5">
-      <button
-        className="size-10 flex-none rounded-md bg-accent font-zh text-2xl font-black text-white shadow-xs transition-transform hover:-rotate-3"
-        onClick={() => navigate("")}
+      <a
+        href={entryHref("")}
+        onClick={linkClick("")}
+        className="grid size-10 flex-none place-items-center rounded-md bg-accent font-zh text-2xl font-black text-white no-underline shadow-xs transition-transform hover:-rotate-3"
         title="Home"
       >
         中
-      </button>
+      </a>
       {/* Phones: prompt and type selector on separate rows, so the prompt gets the full width. */}
       <form
         className="order-3 flex basis-full flex-col overflow-hidden rounded-xl border border-line bg-paper shadow-xs transition-shadow focus-within:border-accent focus-within:ring-3 focus-within:ring-accent-soft sm:order-none sm:flex-1 sm:basis-auto sm:flex-row"
