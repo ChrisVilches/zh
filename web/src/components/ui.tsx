@@ -8,6 +8,10 @@ import { T } from "./Zh.tsx";
 /** Joins the truthy class names. */
 export const cx = (...classes: (string | false | null | undefined)[]) => classes.filter(Boolean).join(" ");
 
+/** Whether a query is long enough to render at a smaller heading size (a Han or full-width char counts double). */
+export const isLongQuery = (q: string) =>
+  [...q].reduce((n, c) => n + (/[\p{Script=Han}　-〿＀-￯]/u.test(c) ? 2 : 1), 0) > 40;
+
 /** Dashed rule between consecutive siblings that carry this same class list. */
 export const sep = "[&+&]:border-t [&+&]:border-dashed [&+&]:border-line";
 

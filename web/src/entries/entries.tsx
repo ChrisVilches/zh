@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { navigate, openWord } from "../nav.ts";
 import type { CharLocal, DictEntry, EntryOf, Sections as S, Token } from "../types.ts";
 import {
-  Badge, Badges, Block, Card, Chips, cx, Example, Formula, IconButton, Markdown, Pill, Pos, Section, Sections, tile, tileGl,
+  Badge, Badges, Block, Card, Chips, cx, Example, Formula, IconButton, isLongQuery, Markdown, Pill, Pos, Section, Sections, tile, tileGl,
   tilePy, Toggle, WordChip,
 } from "../components/ui.tsx";
 import { JapaneseCard, ScriptLine } from "../components/Scripts.tsx";
@@ -184,7 +184,7 @@ export function ZhTextEntry({ entry }: { entry: EntryOf<"zh_text"> }) {
   return (
     <>
       <Head column>
-        <div className="font-zh text-[32px]/[1.5] font-medium"><T>{b.text}</T> <CopyButton text={query} /> <SpeakButton text={b.text} /></div>
+        <div className={cx("font-zh font-medium", isLongQuery(b.text) ? "text-[24px]/[1.55]" : "text-[32px]/[1.5]")}><T>{b.text}</T> <CopyButton text={query} /> <SpeakButton text={b.text} /></div>
         <Gloss>{b.translation}</Gloss>
         <div className="text-muted">Literally: {b.literal}</div>
         <Badges><Badge>{b.register}</Badge></Badges>
@@ -250,7 +250,7 @@ export function EnTextEntry({ entry }: { entry: EntryOf<"en_text"> }) {
   return (
     <>
       <Head column>
-        <div className="text-[28px]/[1.3] font-semibold">“{query}”</div>
+        <div className={cx("font-semibold", isLongQuery(query) ? "text-[22px]/[1.35]" : "text-[28px]/[1.3]")}>“{query}”</div>
         <div className="text-muted">{b.interpretation}</div>
       </Head>
       <div className="mb-3.5 grid gap-3">
@@ -316,7 +316,7 @@ export function QuestionEntry({ entry }: { entry: EntryOf<"question"> }) {
   return (
     <>
       <Head column>
-        <div className="text-[28px]/[1.3] font-semibold"><T>{query}</T></div>
+        <div className={cx("font-semibold", isLongQuery(query) ? "text-[22px]/[1.35]" : "text-[28px]/[1.3]")}><T>{query}</T></div>
       </Head>
       <Card><Markdown text={b.answer} /></Card>
       {b.key_terms.length > 0 && (

@@ -5,7 +5,7 @@ import { updateSettings, useSettings } from "./settings.ts";
 import { isBookmarked, toggleBookmark, useBookmarks } from "./bookmarks.ts";
 import { canUseExtension, useExtension } from "./extension.ts";
 import { KIND_LABELS, type Entry, type Kind } from "./types.ts";
-import { Dot, ErrorBox, IconButton, Pill } from "./components/ui.tsx";
+import { cx, Dot, ErrorBox, IconButton, isLongQuery, Pill } from "./components/ui.tsx";
 import { SelectionPopover } from "./components/SelectionPopover.tsx";
 import { ExtensionLinks, SettingsButton } from "./components/SettingsDialog.tsx";
 import { Tooltip } from "./components/Zh.tsx";
@@ -229,13 +229,19 @@ function EntryView({ q, kind }: { q: string; kind?: Kind }) {
 // The query gets its own block under the status line, so English queries don't run into "Looking up".
 function EntryLoading({ q }: { q: string }) {
   const han = /\p{Script=Han}/u.test(q);
+  const long = isLongQuery(q);
   return (
     <div role="status" aria-live="polite">
       <div className="mb-3 flex items-center gap-2 text-xs tracking-wide text-muted uppercase">
         <Dot small />
         Looking up
       </div>
-      <blockquote className={`m-0 border-l-4 border-accent py-1 pl-4 wrap-anywhere ${han ? "font-zh text-4xl/tight" : "text-xl/snug"}`}>
+      <blockquote
+        className={cx(
+          "m-0 border-l-4 border-accent py-1 pl-4 wrap-anywhere",
+          han ? (long ? "font-zh text-2xl/snug" : "font-zh text-4xl/tight") : long ? "text-lg/snug" : "text-xl/snug",
+        )}
+      >
         {q}
       </blockquote>
     </div>
