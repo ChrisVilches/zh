@@ -281,7 +281,7 @@ const SAMPLES: [string, Kind | undefined][] = [
   ["画蛇添足", undefined],
 ];
 
-/** A Pill with the entry's type and a button to remove the bookmark. */
+/** A Pill with a button to remove the bookmark. */
 function BookmarkChip({ query, kind }: { query: string; kind: Kind }) {
   return (
     <span className="inline-flex items-center rounded-full border border-line bg-paper font-zh-sans shadow-xs transition-colors hover:border-accent">
@@ -291,7 +291,6 @@ function BookmarkChip({ query, kind }: { query: string; kind: Kind }) {
         className="py-1.5 pl-3.5 text-ink no-underline transition-colors hover:text-accent"
       >
         {query}
-        <span className="ml-1.5 font-sans text-[11px] text-muted">{KIND_LABELS[kind]}</span>
       </a>
       <button
         title="Remove bookmark"
