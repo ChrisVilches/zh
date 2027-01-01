@@ -207,7 +207,7 @@
       "title": "Language",
       "auto": "auto",
       "autoNote": "Auto follows this browser's language, which shows {{language}} right now.",
-      "note": "Only the interface is translated. Entries keep explaining Chinese in English."
+      "note": "This changes only the interface. In entries, Chinese stays the language you study and English the language that explains it."
     },
     "pinyin": {
       "title": "Pinyin",
