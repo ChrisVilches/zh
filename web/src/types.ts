@@ -1,4 +1,5 @@
 export type { Entry, Kind, Sections, SectionName, Token, DictEntry, CharLocal, KanjiInfo, ScriptRow } from "../../server/src/schemas.ts";
+export type { ErrorCode, ErrorParams, Problem } from "../../server/src/errors.ts";
 import type { Entry, Kind } from "../../server/src/schemas.ts";
 
 export type EntryOf<K extends Kind> = Extract<Entry, { kind: K }>;

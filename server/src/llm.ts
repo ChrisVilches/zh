@@ -1,5 +1,6 @@
 import OpenAI from "openai";
 import { z } from "zod";
+import { AppError } from "./errors.ts";
 
 // Any OpenAI-compatible endpoint works; defaults target DeepSeek.
 const BASE_URL = process.env.ZH_BASE_URL ?? "https://api.deepseek.com";
@@ -27,7 +28,18 @@ Rules:
 - Dictionary data provided as context comes from CC-CEDICT; prefer it for readings, but correct obvious gaps.
 - Always reply with a single JSON object that conforms exactly to the JSON Schema given in the request.`;
 
-export class LlmError extends Error {}
+/** The AppError to report for a failed call to the provider (the SDK has already retried). */
+export function llmError(err: unknown): AppError {
+  const detail = err instanceof Error ? err.message : String(err);
+  if (err instanceof OpenAI.APIConnectionTimeoutError) return new AppError("llm_unreachable", { status: 504, detail });
+  if (err instanceof OpenAI.APIConnectionError) return new AppError("llm_unreachable", { detail });
+  if (err instanceof OpenAI.APIError) {
+    if (err.status === 429) return new AppError("llm_rate_limited", { detail });
+    if (err.status === 401 || err.status === 403) return new AppError("llm_auth", { detail });
+    return new AppError("llm_failed", { detail: `${err.status ?? "no status"}: ${detail}` });
+  }
+  return new AppError("llm_failed", { detail });
+}
 
 type Message = OpenAI.Chat.Completions.ChatCompletionMessageParam;
 
@@ -45,13 +57,17 @@ export async function generate<S extends z.ZodType>(schema: S, prompt: string): 
 
   let lastError = "";
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
-    const completion = await client.chat.completions.create({
-      model: MODEL,
-      messages,
-      response_format: { type: "json_object" },
-      max_tokens: 8000,
-      ...EXTRA_PARAMS,
-    });
+    const completion = await client.chat.completions
+      .create({
+        model: MODEL,
+        messages,
+        response_format: { type: "json_object" },
+        max_tokens: 8000,
+        ...EXTRA_PARAMS,
+      })
+      .catch((err: unknown) => {
+        throw llmError(err);
+      });
     const choice = completion.choices[0];
     const content = choice?.message.content ?? "";
     if (choice?.finish_reason === "length") {
@@ -81,5 +97,5 @@ export async function generate<S extends z.ZodType>(schema: S, prompt: string): 
       { role: "user", content: `Your JSON did not match the schema:\n${z.prettifyError(parsed.error)}\nReply again with the corrected JSON object.` },
     );
   }
-  throw new LlmError(lastError);
+  throw new AppError("llm_invalid_output", { detail: lastError });
 }

@@ -190,7 +190,7 @@ function ExtensionHint() {
 
 function EntryView({ q, kind }: { q: string; kind?: Kind }) {
   const { t } = useTranslation();
-  const [state, setState] = useState<{ entry?: Entry; error?: string }>({});
+  const [state, setState] = useState<{ entry?: Entry; error?: unknown }>({});
   const [nonce, setNonce] = useState(0);
 
   useEffect(() => {
@@ -205,14 +205,14 @@ function EntryView({ q, kind }: { q: string; kind?: Kind }) {
         // Pin the resolved kind into the URL so back/forward return to the same view.
         if (!kind || entry.query !== q) replaceRoute({ q: entry.query, kind: entry.kind });
       },
-      (e: Error) => alive && setState({ error: e.message }),
+      (error: unknown) => alive && setState({ error }),
     );
     return () => {
       alive = false;
     };
   }, [q, kind, nonce]);
 
-  if (state.error) return <ErrorBox error={state.error} onRetry={() => setNonce((n) => n + 1)} />;
+  if (state.error !== undefined) return <ErrorBox error={state.error} onRetry={() => setNonce((n) => n + 1)} />;
   const entry = state.entry;
   if (!entry || entry.query !== q || (kind && entry.kind !== kind)) return <EntryLoading q={q} />;
 

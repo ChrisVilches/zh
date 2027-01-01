@@ -1,10 +1,12 @@
 import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
 import { getSettings, subscribeSettings } from "./settings.ts";
+import { ApiError } from "./api.ts";
 import en from "./locales/en.json";
 import zhCN from "./locales/zh-CN.json";
 
-// Only the interface is translated: prompts, entries and server messages stay as they are.
+// Only the interface is translated: prompts and entries stay as they are. Errors are
+// translated from their codes (errorMessage below).
 // The texts live in locales/*.json; i18next.d.ts types t() against en.json, so a wrong key
 // fails the typecheck, and `satisfies` below fails it when a locale lacks one of en's keys.
 
@@ -47,5 +49,21 @@ const sync = () => {
 subscribeSettings(sync);
 // "auto" follows the browser when its language preferences change.
 window.addEventListener("languagechange", sync);
+
+const asApiError = (err: unknown) => (err instanceof ApiError ? err : new ApiError("unknown", undefined, String(err)));
+
+/**
+ * The message for a caught error, from its code under "errors" in locales/*.json. Keep the
+ * error itself in state and call this while rendering, so it follows a language change.
+ * Every ApiErrorCode must have a message there (the typecheck enforces it); a code from a
+ * newer server that this build doesn't know yet reads as unknown.
+ */
+export function errorMessage(err: unknown): string {
+  const { code, params } = asApiError(err);
+  return i18n.exists(`errors.${code}`) ? i18n.t(`errors.${code}`, { ...params }) : i18n.t("errors.unknown");
+}
+
+/** The error's technical detail (English), for a tooltip. */
+export const errorDetail = (err: unknown): string | undefined => asApiError(err).detail;
 
 export default i18n;

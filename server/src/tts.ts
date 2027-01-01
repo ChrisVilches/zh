@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { SonioxNodeClient } from "@soniox/node";
 import { toSimplified } from "./cedict.ts";
+import { AppError } from "./errors.ts";
 
 // Text-to-speech via Soniox (REST, tts-rt-v2). Generated audio is cached on disk, keyed by
 // everything that affects the output, so each word/sentence is synthesized (and billed) once.
@@ -27,15 +28,13 @@ fs.mkdirSync(CACHE_DIR, { recursive: true });
 const client = process.env.SONIOX_API_KEY ? new SonioxNodeClient() : null;
 const inflight = new Map<string, Promise<Buffer>>();
 
-export class TtsUnavailableError extends Error {}
-
 export function ttsEnabled(): boolean {
   return client !== null;
 }
 
 /** MP3 audio for Mandarin `text`, in simplified or traditional characters. */
 export async function speech(text: string): Promise<Buffer> {
-  if (!client) throw new TtsUnavailableError("Text-to-speech is not configured (set SONIOX_API_KEY).");
+  if (!client) throw new AppError("tts_unavailable", { detail: "SONIOX_API_KEY is not set." });
   // Soniox doesn't support traditional characters, and ones shared with Japanese can get a
   // Japanese reading (誰 came out as "dare").
   text = toSimplified(text);
@@ -51,6 +50,9 @@ export async function speech(text: string): Promise<Buffer> {
   if (pending) return pending;
   const p = client.tts
     .generate({ text: input, model: MODEL, voice: VOICE, language: "zh", audio_format: "mp3", speed: SPEED })
+    .catch((err: unknown) => {
+      throw new AppError("tts_failed", { detail: err instanceof Error ? err.message : String(err) });
+    })
     .then(async (audio) => {
       const buf = Buffer.from(audio);
       await fs.promises.writeFile(file, buf);

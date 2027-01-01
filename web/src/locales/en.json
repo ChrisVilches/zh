@@ -180,8 +180,26 @@
   "speak": {
     "play": "Play pronunciation",
     "stop": "Stop",
-    "loading": "Loading…",
-    "failed": "Couldn't play audio"
+    "loading": "Loading…"
+  },
+  "errors": {
+    "bad_request": "The server couldn't understand the request.",
+    "not_found": "The server doesn't know this request. Reload the page in case it was updated.",
+    "empty_query": "Type something to look up.",
+    "query_too_long": "The query is too long (at most {{max}} characters).",
+    "text_too_long": "The text is too long to read aloud (at most {{max}} characters).",
+    "tts_unavailable": "Pronunciation audio isn't set up on this server.",
+    "tts_failed": "The speech service couldn't read this aloud. Try again.",
+    "llm_invalid_output": "The model's answer wasn't usable after several tries. Try again.",
+    "llm_unreachable": "The model provider can't be reached right now. Try again in a moment.",
+    "llm_rate_limited": "The model provider is getting too many requests. Wait a moment and try again.",
+    "llm_auth": "The model provider rejected the server's API key.",
+    "llm_failed": "The model provider returned an error. Try again.",
+    "server_error": "Something went wrong on the server.",
+    "network": "Couldn't reach the server. Check your connection.",
+    "http": "The server answered with an error (HTTP {{status}}).",
+    "audio_failed": "Couldn't play the audio.",
+    "unknown": "Something went wrong."
   },
   "settings": {
     "title": "Settings",

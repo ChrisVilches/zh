@@ -1,11 +1,50 @@
-import type { Entry, Kind } from "./types.ts";
+import type { Entry, ErrorParams, Kind, Problem } from "./types.ts";
 
-async function post<T>(url: string, body: unknown, method = "POST"): Promise<T> {
-  const res = await fetch(url, { method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
-  const data = await res.json().catch(() => ({ error: `HTTP ${res.status}` }));
-  if (!res.ok) throw new Error(data.error ?? `HTTP ${res.status}`);
-  return data as T;
+// Errors have a code that the UI translates (errorMessage in i18n.ts), never a message. The
+// server's codes come in its problem responses (server/src/errors.ts); these are the failures
+// that never reach it, or that it didn't answer.
+interface ClientErrorParams {
+  /** The request couldn't be sent: the server is down, or the device is offline. */
+  network: Record<string, never>;
+  /** An answer that isn't one of the server's problems, e.g. a reverse proxy's error page. */
+  http: { status: number };
+  /** The audio element failed although the server answered. */
+  audio_failed: Record<string, never>;
+  /** Anything thrown that isn't an ApiError. */
+  unknown: Record<string, never>;
 }
+
+export type ApiErrorCode = keyof ErrorParams | keyof ClientErrorParams;
+
+export class ApiError extends Error {
+  constructor(
+    readonly code: ApiErrorCode,
+    readonly params?: Record<string, unknown>,
+    /** Technical English detail, for the tooltip and the console; not for the message. */
+    readonly detail?: string,
+  ) {
+    super(detail ?? code);
+  }
+}
+
+/** The error a failed response stands for. */
+export async function problemFrom(res: Response): Promise<ApiError> {
+  const body = (await res.json().catch(() => null)) as Partial<Problem> | null;
+  return typeof body?.code === "string"
+    ? new ApiError(body.code, body.params, body.detail)
+    : new ApiError("http", { status: res.status });
+}
+
+async function request<T>(url: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(url, init).catch((err: unknown) => {
+    throw new ApiError("network", undefined, String(err));
+  });
+  if (!res.ok) throw await problemFrom(res);
+  return res.json() as Promise<T>;
+}
+
+const post = <T>(url: string, body: unknown, method = "POST") =>
+  request<T>(url, { method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
 
 // Client-side caches (the server also caches persistently). Keyed by promise so
 // concurrent renders share one request, and back-navigation is instant.
@@ -92,7 +131,7 @@ export interface Info {
 let info: Promise<Info> | undefined;
 
 export function fetchInfo(): Promise<Info> {
-  info ??= fetch("/api/info").then((r) => r.json());
+  info ??= request<Info>("/api/info");
   return info;
 }
 
@@ -102,11 +141,7 @@ export interface Bookmark {
 }
 
 // Each call answers with the whole list, newest first.
-export async function fetchBookmarks(): Promise<Bookmark[]> {
-  const res = await fetch("/api/bookmarks");
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  return res.json();
-}
+export const fetchBookmarks = () => request<Bookmark[]>("/api/bookmarks");
 
 export const addBookmark = (b: Bookmark) => post<Bookmark[]>("/api/bookmarks", b);
 export const removeBookmark = (b: Bookmark) => post<Bookmark[]>("/api/bookmarks", b, "DELETE");
@@ -114,7 +149,7 @@ export const removeBookmark = (b: Bookmark) => post<Bookmark[]>("/api/bookmarks"
 export function fetchGloss(word: string): Promise<Gloss> {
   let p = glosses.get(word);
   if (!p) {
-    p = fetch(`/api/gloss?w=${encodeURIComponent(word)}`).then((r) => r.json());
+    p = request<Gloss>(`/api/gloss?w=${encodeURIComponent(word)}`);
     glosses.set(word, p);
   }
   return p;

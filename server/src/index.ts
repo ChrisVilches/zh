@@ -6,8 +6,9 @@ import { createHash } from "node:crypto";
 import { z } from "zod";
 import { hasWord, loadCedict, lookup, shortGloss } from "./cedict.ts";
 import { loadKanjidic, scriptRow } from "./japanese.ts";
-import { generate, LlmError, MODEL } from "./llm.ts";
-import { speech, ttsEnabled, TtsUnavailableError } from "./tts.ts";
+import { AppError, toProblem } from "./errors.ts";
+import { generate, MODEL } from "./llm.ts";
+import { speech, ttsEnabled } from "./tts.ts";
 import { isAllHan, isHan, segment, tokenize, wordLocal } from "./nlp.ts";
 import { basePrompt, classifyPrompt, sectionPrompt } from "./prompts.ts";
 import { BASES, Classification, KINDS, SECTIONS, type Bases, type Entry, type Kind, type Local, type ScriptRow } from "./schemas.ts";
@@ -16,6 +17,8 @@ import { BASES, Classification, KINDS, SECTIONS, type Bases, type Entry, type Ki
 // automatically: each cache key includes a short hash of the schema it was generated with.
 const CACHE_VERSION = "v1";
 const PORT = Number(process.env.PORT ?? 8787);
+const MAX_QUERY = 2000;
+const MAX_TTS_TEXT = 500;
 
 const t0 = Date.now();
 const n = loadCedict();
@@ -89,8 +92,8 @@ const isKind = (k: unknown): k is Kind => typeof k === "string" && (KINDS as rea
 
 app.post("/api/query", async (req, res) => {
   const q = String(req.body?.q ?? "").trim();
-  if (!q) return res.status(400).json({ error: "Empty query" });
-  if (q.length > 2000) return res.status(400).json({ error: "Query too long" });
+  if (!q) throw new AppError("empty_query");
+  if (q.length > MAX_QUERY) throw new AppError("query_too_long", { params: { max: MAX_QUERY } });
   const forced = req.body?.kind;
   // A forced kind (from navigation or the kind picker) skips classification entirely,
   // so clicking a word inside an entry always opens a word entry.
@@ -100,10 +103,10 @@ app.post("/api/query", async (req, res) => {
 
 app.post("/api/section", async (req, res) => {
   const { kind, query, section, refresh } = req.body ?? {};
-  if (!isKind(kind) || typeof query !== "string") return res.status(400).json({ error: "Bad request" });
+  if (!isKind(kind) || typeof query !== "string") throw new AppError("bad_request", { detail: "Expected a kind and a query." });
   const defs: Record<string, { schema: z.ZodType; instruction: string }> = SECTIONS[kind];
   const def = defs[section];
-  if (!def) return res.status(400).json({ error: `Unknown section ${kind}/${section}` });
+  if (!def) throw new AppError("bad_request", { detail: `Unknown section ${kind}/${section}.` });
   const entry = await getEntry(kind, query);
   const data = await cached(
     `${CACHE_VERSION}|section|${kind}|${section}|${schemaTag(def.schema)}|${query}`,
@@ -118,23 +121,21 @@ app.get("/api/bookmarks", (_req, res) => {
   res.json(listBookmarks());
 });
 
-function parseBookmark(body: unknown): Bookmark | undefined {
+function parseBookmark(body: unknown): Bookmark {
   const { query, kind } = (body ?? {}) as { query?: unknown; kind?: unknown };
-  if (typeof query !== "string" || !query.trim() || query.length > 2000 || !isKind(kind)) return undefined;
+  if (typeof query !== "string" || !query.trim() || query.length > MAX_QUERY || !isKind(kind)) {
+    throw new AppError("bad_request", { detail: "Expected a query and a kind." });
+  }
   return { query, kind };
 }
 
 app.post("/api/bookmarks", (req, res) => {
-  const b = parseBookmark(req.body);
-  if (!b) return res.status(400).json({ error: "Bad request" });
-  addBookmark(b);
+  addBookmark(parseBookmark(req.body));
   res.json(listBookmarks());
 });
 
 app.delete("/api/bookmarks", (req, res) => {
-  const b = parseBookmark(req.body);
-  if (!b) return res.status(400).json({ error: "Bad request" });
-  removeBookmark(b);
+  removeBookmark(parseBookmark(req.body));
   res.json(listBookmarks());
 });
 
@@ -152,15 +153,10 @@ app.get("/api/gloss", (req, res) => {
 // Pronunciation audio (MP3). GET so the browser can play it straight from the URL.
 app.get("/api/tts", async (req, res) => {
   const text = String(req.query.text ?? "").trim();
-  if (!text || !isHan(text)) return res.status(400).json({ error: "Text must contain Chinese characters" });
-  if (text.length > 500) return res.status(400).json({ error: "Text too long" });
-  try {
-    const audio = await speech(text);
-    res.set({ "Content-Type": "audio/mpeg", "Cache-Control": "public, max-age=31536000, immutable" }).send(audio);
-  } catch (err) {
-    if (err instanceof TtsUnavailableError) return res.status(503).json({ error: err.message });
-    throw err;
-  }
+  if (!text || !isHan(text)) throw new AppError("bad_request", { detail: "The text must contain Chinese characters." });
+  if (text.length > MAX_TTS_TEXT) throw new AppError("text_too_long", { params: { max: MAX_TTS_TEXT } });
+  const audio = await speech(text);
+  res.set({ "Content-Type": "audio/mpeg", "Cache-Control": "public, max-age=31536000, immutable" }).send(audio);
 });
 
 app.get("/api/tokenize", (req, res) => {
@@ -171,14 +167,20 @@ app.get("/api/tokenize", (req, res) => {
 // screen into one request when the browser can't segment Chinese itself.
 app.post("/api/segment", (req, res) => {
   const runs = req.body?.runs;
-  if (!Array.isArray(runs) || runs.length > 1000) return res.status(400).json({ error: "Bad request" });
+  if (!Array.isArray(runs) || runs.length > 1000) throw new AppError("bad_request", { detail: "Expected at most 1000 runs." });
   res.json(runs.map((r) => segment(String(r).slice(0, 2000))));
 });
 
-app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
-  console.error(err);
-  const message = err instanceof LlmError ? err.message : err instanceof Error ? err.message : "Server error";
-  res.status(500).json({ error: message });
+app.use("/api", () => {
+  throw new AppError("not_found");
+});
+
+// Every error is answered as a problem (errors.ts); the client shows its code's message.
+app.use((err: unknown, req: Request, res: Response, _next: NextFunction) => {
+  const problem = toProblem(err);
+  if (problem.status >= 500) console.error(err);
+  else console.warn(`[api] ${req.method} ${req.path}: ${problem.status} ${problem.code}${problem.detail ? ` (${problem.detail})` : ""}`);
+  res.status(problem.status).type("application/problem+json").json(problem);
 });
 
 app.listen(PORT, () => console.log(`[server] http://localhost:${PORT}${ttsEnabled() ? "" : " (TTS off: SONIOX_API_KEY not set)"}`));

@@ -180,8 +180,26 @@
   "speak": {
     "play": "播放发音",
     "stop": "停止",
-    "loading": "加载中…",
-    "failed": "无法播放音频"
+    "loading": "加载中…"
+  },
+  "errors": {
+    "bad_request": "服务器无法理解这个请求。",
+    "not_found": "服务器不认识这个请求。网站可能已更新，请刷新页面。",
+    "empty_query": "请输入要查询的内容。",
+    "query_too_long": "查询内容太长（最多 {{max}} 个字符）。",
+    "text_too_long": "文字太长，无法朗读（最多 {{max}} 个字符）。",
+    "tts_unavailable": "这台服务器没有配置发音功能。",
+    "tts_failed": "语音服务无法朗读这段文字，请重试。",
+    "llm_invalid_output": "模型多次尝试后仍未给出可用的结果，请重试。",
+    "llm_unreachable": "暂时无法连接模型服务，请稍后重试。",
+    "llm_rate_limited": "模型服务的请求太多，请稍等片刻再试。",
+    "llm_auth": "模型服务拒绝了服务器的 API 密钥。",
+    "llm_failed": "模型服务返回了错误，请重试。",
+    "server_error": "服务器出错了。",
+    "network": "无法连接服务器，请检查网络。",
+    "http": "服务器返回了错误（HTTP {{status}}）。",
+    "audio_failed": "无法播放音频。",
+    "unknown": "出错了。"
   },
   "settings": {
     "title": "设置",

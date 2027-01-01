@@ -5,6 +5,7 @@ import { entryHref, linkClick, navigate, openWord } from "../nav.ts";
 import { toggleAutoSection, useSettings } from "../settings.ts";
 import type { Kind } from "../types.ts";
 import { T } from "./Zh.tsx";
+import { errorDetail, errorMessage } from "../i18n.ts";
 
 /** Joins the truthy class names. */
 export const cx = (...classes: (string | false | null | undefined)[]) => classes.filter(Boolean).join(" ");
@@ -296,11 +297,15 @@ export function Spinner({ label }: { label?: string }) {
   );
 }
 
-export function ErrorBox({ error, onRetry }: { error: string; onRetry?: () => void }) {
+/** A caught error, as its code's message; hovering shows the technical detail, if any. */
+export function ErrorBox({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
   const { t } = useTranslation();
   return (
-    <div className="my-2.5 flex items-center justify-between gap-3 rounded-lg border border-accent/30 bg-accent-soft px-3.5 py-2.5 text-accent">
-      {error}
+    <div
+      className="my-2.5 flex items-center justify-between gap-3 rounded-lg border border-accent/30 bg-accent-soft px-3.5 py-2.5 text-accent"
+      title={errorDetail(error)}
+    >
+      {errorMessage(error)}
       {onRetry && (
         <button
           className="flex-none rounded-md border border-accent px-2.5 py-0.5 transition-colors hover:bg-accent hover:text-paper"
@@ -334,13 +339,13 @@ export function Section<D>({
   const settings = useSettings();
   const pinned = settings.autoSections[kind]?.includes(name) ?? false;
   const [open, setOpen] = useState(pinned);
-  const [state, setState] = useState<{ data?: D; error?: string; loading?: boolean }>({});
+  const [state, setState] = useState<{ data?: D; error?: unknown; loading?: boolean }>({});
 
   const load = (refresh = false) => {
     setState({ loading: true });
     fetchSection<D>(kind, query, name, refresh).then(
       (data) => setState({ data }),
-      (e: Error) => setState({ error: e.message }),
+      (error: unknown) => setState({ error }),
     );
   };
 
@@ -385,7 +390,7 @@ export function Section<D>({
       {open && (
         <div className="border-t border-line px-5 pt-1 pb-4">
           {state.loading && <Spinner label={t("common.generating")} />}
-          {state.error && <ErrorBox error={state.error} onRetry={() => load()} />}
+          {state.error !== undefined && <ErrorBox error={state.error} onRetry={() => load()} />}
           {state.data && render(state.data)}
         </div>
       )}

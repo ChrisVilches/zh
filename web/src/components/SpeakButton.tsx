@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { ApiError, problemFrom } from "../api.ts";
+import { errorMessage } from "../i18n.ts";
 import { cx, Dot } from "./ui.tsx";
 
 // Plays server-generated pronunciation audio (/api/tts). One clip at a time: starting a new
@@ -12,7 +14,7 @@ type State = "idle" | "loading" | "playing" | "error";
 export function SpeakButton({ text, className = "" }: { text: string; className?: string }) {
   const { t } = useTranslation();
   const [state, setState] = useState<State>("idle");
-  const [error, setError] = useState("");
+  const [error, setError] = useState<ApiError>();
 
   // Stop playback if the entry changes or the button unmounts mid-clip.
   useEffect(() => () => current?.stop(), [text]);
@@ -32,10 +34,9 @@ export function SpeakButton({ text, className = "" }: { text: string; className?
     audio.onended = stop;
     audio.onerror = async () => {
       if (current?.audio === audio) current = null;
-      // The <audio> element hides the server's message; fetch it for the tooltip.
+      // The <audio> element hides the server's answer; fetch it to say what went wrong.
       const res = await fetch(audio.src).catch(() => null);
-      const body = res && !res.ok ? await res.json().catch(() => null) : null;
-      setError(body?.error ?? t("speak.failed"));
+      setError(res ? (res.ok ? new ApiError("audio_failed") : await problemFrom(res)) : new ApiError("network"));
       setState("error");
     };
     setState("loading");
@@ -45,7 +46,7 @@ export function SpeakButton({ text, className = "" }: { text: string; className?
   };
 
   const title =
-    state === "error" ? error : state === "playing" ? t("speak.stop") : state === "loading" ? t("speak.loading") : t("speak.play");
+    state === "error" ? errorMessage(error) : state === "playing" ? t("speak.stop") : state === "loading" ? t("speak.loading") : t("speak.play");
   return (
     <button
       className={cx(
