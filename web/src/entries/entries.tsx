@@ -264,6 +264,7 @@ export function EnTextEntry({ entry }: { entry: EntryOf<"en_text"> }) {
           >
             <div className="flex items-center gap-1.5">
               <Ruby className="font-zh text-[28px]/[1.6] font-medium" text={t.zh} reading={t.pinyin} />
+              <SpeakButton text={t.zh} />
               <IconButton title="Analyse this sentence" onClick={() => navigate(t.zh, "zh_text")}>↗</IconButton>
             </div>
             <Badges>{i === 0 && <Badge>best</Badge>}<Badge>{t.register}</Badge></Badges>
