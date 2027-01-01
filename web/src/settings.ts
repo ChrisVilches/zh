@@ -1,11 +1,14 @@
 import { useSyncExternalStore } from "react";
 import type { Kind } from "./types.ts";
+import type { Locale } from "./i18n.ts";
 
 export type PinyinMode = "hover" | "always" | "off";
 /** A built-in pop-up: "auto" leaves the mouse ones to ShangHover when it's active (extension.ts). */
 export type PopupMode = "auto" | "on" | "off";
 
 export interface Settings {
+  /** Interface language; auto follows the browser's (resolveLocale in i18n.ts). */
+  locale: Locale | "auto";
   pinyin: PinyinMode;
   /** The word tooltip, with pinyin and a short gloss. */
   tooltips: PopupMode;
@@ -23,7 +26,7 @@ const KEY = "zh.settings";
 // popup can still show up over the bar when the mouse rests on the selection, which is why
 // the bar offers auto too. The settings dialog doesn't explain the difference: nobody needs
 // to know the defaults to use it.
-const DEFAULTS: Settings ={ pinyin: "hover", tooltips: "auto", selectionBar: "on", extensionHintDismissed: false, autoSections: {} };
+const DEFAULTS: Settings = { locale: "auto", pinyin: "hover", tooltips: "auto", selectionBar: "on", extensionHintDismissed: false, autoSections: {} };
 
 let settings: Settings = load();
 const listeners = new Set<() => void>();
@@ -59,9 +62,12 @@ export function toggleAutoSection(kind: Kind, section: string) {
 /** The current settings, for event handlers that decide on the spot. */
 export const getSettings = (): Settings => settings;
 
+/** Calls `l` after every change; returns the function that stops it. */
+export function subscribeSettings(l: () => void) {
+  listeners.add(l);
+  return () => void listeners.delete(l);
+}
+
 export function useSettings(): Settings {
-  return useSyncExternalStore(
-    (l) => (listeners.add(l), () => listeners.delete(l)),
-    () => settings,
-  );
+  return useSyncExternalStore(subscribeSettings, () => settings);
 }

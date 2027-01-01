@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { openWord } from "../nav.ts";
 import type { KanjiInfo, ScriptRow } from "../types.ts";
 import { Badge, Badges, Card, cx } from "./ui.tsx";
@@ -27,8 +29,9 @@ function Glyphs({ text, script }: { text: string; script: Script }) {
 
 /** Compact header line, e.g. "繁 學習 · 日 学習", or a note when all three agree. */
 export function ScriptLine({ rows }: { rows: ScriptRow[] }) {
+  const { t } = useTranslation();
   const differs = rows.some((r) => r.traditional !== r.simplified || r.japanese !== r.simplified);
-  if (!differs) return <div className="text-xs text-muted">Same in simplified, traditional and Japanese</div>;
+  if (!differs) return <div className="text-xs text-muted">{t("scripts.same")}</div>;
   return (
     <div className="text-lg">
       {rows.map((r, i) => (
@@ -44,14 +47,15 @@ export function ScriptLine({ rows }: { rows: ScriptRow[] }) {
   );
 }
 
-function gradeLabel(k: KanjiInfo): string {
-  if (k.grade == null) return "not jōyō (rare)";
-  if (k.grade <= 6) return `jōyō · grade ${k.grade}`;
-  if (k.grade === 8) return "jōyō";
-  return "jinmeiyō (names)";
+function gradeLabel(k: KanjiInfo, t: TFunction): string {
+  if (k.grade == null) return t("scripts.grade.rare");
+  if (k.grade <= 6) return t("scripts.grade.school", { grade: k.grade });
+  if (k.grade === 8) return t("scripts.grade.joyo");
+  return t("scripts.grade.names");
 }
 
 function CompareTable({ row }: { row: ScriptRow }) {
+  const { t } = useTranslation();
   if (!row.chars.length) {
     return (
       <div className="flex flex-col gap-0.5 text-[22px]">
@@ -84,7 +88,7 @@ function CompareTable({ row }: { row: ScriptRow }) {
                     <button
                       className="block px-2.5 py-1.5 text-[34px] leading-none transition-colors enabled:hover:text-accent"
                       disabled={!clickable}
-                      title={s === "japanese" ? (c.kanji ? undefined : "Not used in Japanese") : `Look up ${c[s]}`}
+                      title={s === "japanese" ? (c.kanji ? undefined : t("scripts.notUsed")) : t("scripts.lookUpChar", { char: c[s] })}
                       onClick={() => clickable && openWord(c[s])}
                     >
                       <Glyphs text={c[s]} script={s} />
@@ -101,6 +105,7 @@ function CompareTable({ row }: { row: ScriptRow }) {
 }
 
 function KanjiList({ rows }: { rows: ScriptRow[] }) {
+  const { t } = useTranslation();
   const seen = new Set<string>();
   const chars = rows.flatMap((r) => r.chars).filter((c) => !seen.has(c.japanese) && seen.add(c.japanese));
   return (
@@ -116,12 +121,12 @@ function KanjiList({ rows }: { rows: ScriptRow[] }) {
               </div>
               <div className="text-muted">{c.kanji.meanings.join(", ")}</div>
               <Badges>
-                <Badge>{gradeLabel(c.kanji)}</Badge>
-                {c.kanji.jlpt != null && <Badge>JLPT (old) {c.kanji.jlpt}</Badge>}
+                <Badge>{gradeLabel(c.kanji, t)}</Badge>
+                {c.kanji.jlpt != null && <Badge>{t("scripts.jlpt", { level: c.kanji.jlpt })}</Badge>}
               </Badges>
             </div>
           ) : (
-            <div className="text-muted">Not used in Japanese</div>
+            <div className="text-muted">{t("scripts.notUsed")}</div>
           )}
         </div>
       ))}
@@ -129,11 +134,12 @@ function KanjiList({ rows }: { rows: ScriptRow[] }) {
   );
 }
 
+// Labels under "scripts.relation" in locales/*.json.
 const RELATIONS = {
-  same: { label: "same meaning", className: "bg-pos-a" },
+  same: { label: "same", className: "bg-pos-a" },
   similar: { label: "similar", className: "bg-pos-n" },
-  different: { label: "false friend", className: "bg-pos-v" },
-  "not used": { label: "not used in Japanese", className: "bg-pos-u" },
+  different: { label: "different", className: "bg-pos-v" },
+  "not used": { label: "notUsed", className: "bg-pos-u" },
 } as const;
 
 export interface JapaneseWord {
@@ -149,30 +155,31 @@ function Swatch({ className }: { className: string }) {
 
 /** Full comparison card: per-character forms, kanji readings, and the LLM's word-level notes. */
 export function JapaneseCard({ rows, word, note }: { rows: ScriptRow[]; word?: JapaneseWord; note?: string }) {
+  const { t } = useTranslation();
   // The table only earns its space when some form differs (or a character isn't used in Japanese).
   const differs = rows.some(
     (r) => r.traditional !== r.simplified || r.japanese !== r.simplified || r.chars.some((c) => !c.kanji),
   );
   return (
-    <Card title="Traditional & Japanese 繁體・日本">
+    <Card title={t("scripts.title")}>
       {differs ? (
         <>
           <div className="flex flex-wrap gap-5">
             {rows.map((r, i) => <CompareTable key={i} row={r} />)}
           </div>
           <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
-            <span><Swatch className={DIFF_T} /> traditional differs from simplified</span>
-            <span><Swatch className={DIFF_J} /> Japanese differs from traditional</span>
-            <span><Swatch className={NOT_USED} /> not used in Japanese</span>
+            <span><Swatch className={DIFF_T} /> {t("scripts.legendTraditional")}</span>
+            <span><Swatch className={DIFF_J} /> {t("scripts.legendJapanese")}</span>
+            <span><Swatch className={NOT_USED} /> {t("scripts.legendNotUsed")}</span>
           </div>
         </>
       ) : (
-        <div className="text-xs text-muted">Same in simplified, traditional and Japanese</div>
+        <div className="text-xs text-muted">{t("scripts.same")}</div>
       )}
       {word && (
         <div className="mt-3 border-t border-dashed border-line pt-2.5">
           <span className={cx("rounded-full px-2 py-px align-middle text-xs font-semibold text-on-tag", RELATIONS[word.relation].className)}>
-            {RELATIONS[word.relation].label}
+            {t(`scripts.relation.${RELATIONS[word.relation].label}`)}
           </span>
           {word.word && (
             <span className="ml-2.5 text-[22px]">

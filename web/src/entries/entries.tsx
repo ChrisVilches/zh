@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { Trans, useTranslation } from "react-i18next";
 import { navigate, openWord } from "../nav.ts";
 import type { CharLocal, DictEntry, EntryOf, Sections as S, Token } from "../types.ts";
 import {
@@ -33,15 +34,17 @@ const HeadPinyin = ({ children }: { children: ReactNode }) => (
   <div className="flex items-center gap-2 text-[22px] font-medium text-accent">{children}</div>
 );
 
-const Traditional = ({ text }: { text: string }) => (
-  <div className="text-muted">Traditional <T>{text}</T></div>
-);
+function Traditional({ text }: { text: string }) {
+  const { t } = useTranslation();
+  return <div className="text-muted">{t("entry.traditional")} <T>{text}</T></div>;
+}
 
 const SenseZh = ({ children }: { children: string }) => <div className="my-0.5 font-zh-sans text-muted"><T>{children}</T></div>;
 
 // ---------------------------------------------------------------- word
 
 export function WordEntry({ entry }: { entry: EntryOf<"word"> }) {
+  const { t } = useTranslation();
   const { base: b, local, query } = entry;
   const sec = { kind: "word", query } as const;
   return (
@@ -61,7 +64,7 @@ export function WordEntry({ entry }: { entry: EntryOf<"word"> }) {
         </div>
       </Head>
 
-      <Card title="Meanings 释义">
+      <Card title={t("word.meanings")}>
         <ol className="list-decimal pl-5.5 marker:text-muted">
           {b.senses.map((s, i) => (
             <li key={i} className="mb-3.5 last:mb-0">
@@ -79,13 +82,13 @@ export function WordEntry({ entry }: { entry: EntryOf<"word"> }) {
       {local.word && <LocalWordCard dict={local.word.dict} chars={local.word.chars} />}
 
       <Sections>
-        <Section<S["word"]["synonyms"]> {...sec} name="synonyms" label="Synonyms & antonyms" render={(d) => <V.SynonymsView data={d} />} />
-        <Section<S["word"]["examples"]> {...sec} name="examples" label="More example sentences" render={(d) => <V.ExamplesView data={d} />} />
-        <Section<S["word"]["collocations"]> {...sec} name="collocations" label="Collocations & measure words" render={(d) => <V.CollocationsView data={d} />} />
-        <Section<S["word"]["usage"]> {...sec} name="usage" label="Usage & grammar" render={(d) => <V.UsageView data={d} />} />
-        <Section<S["word"]["hanzi"]> {...sec} name="hanzi" label="Character breakdown" render={(d) => <V.HanziView data={d} />} />
-        <Section<S["word"]["readings"]> {...sec} name="readings" label="Pronunciation in detail" render={(d) => <V.ReadingsView data={d} />} />
-        <Section<S["word"]["related"]> {...sec} name="related" label="Related words" render={(d) => <V.RelatedView data={d} />} />
+        <Section<S["word"]["synonyms"]> {...sec} name="synonyms" label={t("sections.word.synonyms")} render={(d) => <V.SynonymsView data={d} />} />
+        <Section<S["word"]["examples"]> {...sec} name="examples" label={t("sections.word.examples")} render={(d) => <V.ExamplesView data={d} />} />
+        <Section<S["word"]["collocations"]> {...sec} name="collocations" label={t("sections.word.collocations")} render={(d) => <V.CollocationsView data={d} />} />
+        <Section<S["word"]["usage"]> {...sec} name="usage" label={t("sections.word.usage")} render={(d) => <V.UsageView data={d} />} />
+        <Section<S["word"]["hanzi"]> {...sec} name="hanzi" label={t("sections.word.hanzi")} render={(d) => <V.HanziView data={d} />} />
+        <Section<S["word"]["readings"]> {...sec} name="readings" label={t("sections.word.readings")} render={(d) => <V.ReadingsView data={d} />} />
+        <Section<S["word"]["related"]> {...sec} name="related" label={t("sections.word.related")} render={(d) => <V.RelatedView data={d} />} />
       </Sections>
     </>
   );
@@ -93,9 +96,10 @@ export function WordEntry({ entry }: { entry: EntryOf<"word"> }) {
 
 /** Dictionary (CC-CEDICT) + per-character readings: deterministic, no LLM. */
 function LocalWordCard({ dict, chars }: { dict: DictEntry[]; chars: CharLocal[] }) {
+  const { t } = useTranslation();
   return (
-    <Card title="Dictionary · CC-CEDICT">
-      {dict.length === 0 && <p className="text-muted">Not in CC-CEDICT.</p>}
+    <Card title={t("entry.dictionary")}>
+      {dict.length === 0 && <p className="text-muted">{t("entry.notInDictionary")}</p>}
       {dict.map((d, i) => (
         <div key={i} className="py-0.5">
           <span className="font-medium text-accent">{d.pinyin}</span>
@@ -121,6 +125,7 @@ function LocalWordCard({ dict, chars }: { dict: DictEntry[]; chars: CharLocal[] 
 // ---------------------------------------------------------------- hanzi
 
 export function HanziEntry({ entry }: { entry: EntryOf<"hanzi"> }) {
+  const { t } = useTranslation();
   const { base: b, local, query } = entry;
   const sec = { kind: "hanzi", query } as const;
   return (
@@ -134,14 +139,16 @@ export function HanziEntry({ entry }: { entry: EntryOf<"hanzi"> }) {
           {local.scripts ? <ScriptLine rows={local.scripts} /> : b.traditional !== b.char && <Traditional text={b.traditional} />}
           <Gloss>{b.gloss_en}</Gloss>
           <Badges>
-            <Badge>radical <T>{b.radical}</T> {b.radical_meaning}</Badge>
-            <Badge>{b.stroke_count} strokes</Badge>
+            <Badge>
+              <Trans i18nKey="hanzi.radical" values={{ meaning: b.radical_meaning }} components={{ r: <T>{b.radical}</T> }} />
+            </Badge>
+            <Badge>{t("hanzi.strokes", { count: b.stroke_count })}</Badge>
             <Badge><T>{b.structure}</T></Badge>
           </Badges>
         </div>
       </Head>
 
-      <Card title="Readings 读音">
+      <Card title={t("hanzi.readings")}>
         {b.readings.map((r, i) => (
           <Block key={i}>
             <div><b className="mr-1.5 text-lg font-semibold text-accent">{r.pinyin}</b> {r.meaning_en}</div>
@@ -151,7 +158,7 @@ export function HanziEntry({ entry }: { entry: EntryOf<"hanzi"> }) {
         ))}
       </Card>
 
-      <Card title="Composition & origin">
+      <Card title={t("hanzi.composition")}>
         <Chips>
           {b.components.map((c, i) => (
             <V.CharPart key={i} part={c.part} meaning={c.meaning}><Badge>{c.role}</Badge></V.CharPart>
@@ -165,11 +172,11 @@ export function HanziEntry({ entry }: { entry: EntryOf<"hanzi"> }) {
       {local.word && <LocalWordCard dict={local.word.dict} chars={[]} />}
 
       <Sections>
-        <Section<S["hanzi"]["words"]> {...sec} name="words" label="Words with this character" render={(d) => <V.RelatedView data={d} />} />
-        <Section<S["hanzi"]["examples"]> {...sec} name="examples" label="Example sentences" render={(d) => <V.ExamplesView data={d} />} />
-        <Section<S["hanzi"]["lookalikes"]> {...sec} name="lookalikes" label="Look-alike characters" render={(d) => <V.LookalikesView data={d} />} />
-        <Section<S["hanzi"]["homophones"]> {...sec} name="homophones" label="Homophones" render={(d) => <V.HomophonesView data={d} />} />
-        <Section<S["hanzi"]["readings"]> {...sec} name="readings" label="Pronunciation in detail" render={(d) => <V.ReadingsView data={d} />} />
+        <Section<S["hanzi"]["words"]> {...sec} name="words" label={t("sections.hanzi.words")} render={(d) => <V.RelatedView data={d} />} />
+        <Section<S["hanzi"]["examples"]> {...sec} name="examples" label={t("sections.hanzi.examples")} render={(d) => <V.ExamplesView data={d} />} />
+        <Section<S["hanzi"]["lookalikes"]> {...sec} name="lookalikes" label={t("sections.hanzi.lookalikes")} render={(d) => <V.LookalikesView data={d} />} />
+        <Section<S["hanzi"]["homophones"]> {...sec} name="homophones" label={t("sections.hanzi.homophones")} render={(d) => <V.HomophonesView data={d} />} />
+        <Section<S["hanzi"]["readings"]> {...sec} name="readings" label={t("sections.hanzi.readings")} render={(d) => <V.ReadingsView data={d} />} />
       </Sections>
     </>
   );
@@ -178,6 +185,7 @@ export function HanziEntry({ entry }: { entry: EntryOf<"hanzi"> }) {
 // ---------------------------------------------------------------- zh_text
 
 export function ZhTextEntry({ entry }: { entry: EntryOf<"zh_text"> }) {
+  const { t } = useTranslation();
   const { base: b, local, query } = entry;
   const sec = { kind: "zh_text", query } as const;
   const [seg, setSeg] = useState<"teacher" | "jieba">("teacher");
@@ -186,21 +194,21 @@ export function ZhTextEntry({ entry }: { entry: EntryOf<"zh_text"> }) {
       <Head column>
         <div className={cx("font-zh font-medium", isLongQuery(b.text) ? "text-[24px]/[1.55]" : "text-[32px]/[1.5]")}><T>{b.text}</T> <CopyButton text={query} /> <SpeakButton text={b.text} /></div>
         <Gloss>{b.translation}</Gloss>
-        <div className="text-muted">Literally: {b.literal}</div>
+        <div className="text-muted">{t("zhText.literally", { text: b.literal })}</div>
         <Badges><Badge>{b.register}</Badge></Badges>
       </Head>
 
       {!b.natural && b.correction && (
         <div className="mb-3.5 rounded-xl border border-accent bg-accent-soft px-4 py-2.5">
-          <b className="font-semibold text-accent">Correction:</b> <T>{b.correction}</T>
+          <b className="font-semibold text-accent">{t("zhText.correction")}</b> <T>{b.correction}</T>
         </div>
       )}
 
       <Card
-        title="Words"
+        title={t("zhText.words")}
         aside={
           <Toggle
-            options={[["teacher", "Teacher"], ["jieba", "Tokenizer"]]}
+            options={[["teacher", t("zhText.teacher")], ["jieba", t("zhText.tokenizer")]]}
             value={seg}
             onChange={setSeg}
           />
@@ -210,12 +218,12 @@ export function ZhTextEntry({ entry }: { entry: EntryOf<"zh_text"> }) {
       </Card>
 
       {b.grammar_points.length > 0 && (
-        <Card title="Grammar">
+        <Card title={t("zhText.grammar")}>
           {b.grammar_points.map((g, i) => (
             <Block key={i}>
               <Formula>
                 <T>{g.pattern}</T>
-                <IconButton title="Open this grammar point" onClick={() => navigate(g.pattern, "grammar")}>↗</IconButton>
+                <IconButton title={t("common.openGrammarPoint")} onClick={() => navigate(g.pattern, "grammar")}>↗</IconButton>
               </Formula>
               <div><T>{g.explanation}</T></div>
             </Block>
@@ -224,20 +232,21 @@ export function ZhTextEntry({ entry }: { entry: EntryOf<"zh_text"> }) {
       )}
 
       <Sections>
-        <Section<S["zh_text"]["grammar"]> {...sec} name="grammar" label="Grammar in depth" render={(d) => <V.GrammarDetailView data={d} />} />
-        <Section<S["zh_text"]["paraphrases"]> {...sec} name="paraphrases" label="Other ways to say it" render={(d) => <V.ParaphrasesView data={d} />} />
-        <Section<S["zh_text"]["examples"]> {...sec} name="examples" label="Similar sentences" render={(d) => <V.ExamplesView data={d} />} />
+        <Section<S["zh_text"]["grammar"]> {...sec} name="grammar" label={t("sections.zh_text.grammar")} render={(d) => <V.GrammarDetailView data={d} />} />
+        <Section<S["zh_text"]["paraphrases"]> {...sec} name="paraphrases" label={t("sections.zh_text.paraphrases")} render={(d) => <V.ParaphrasesView data={d} />} />
+        <Section<S["zh_text"]["examples"]> {...sec} name="examples" label={t("sections.zh_text.examples")} render={(d) => <V.ExamplesView data={d} />} />
       </Sections>
     </>
   );
 }
 
 function TokenTable({ tokens }: { tokens: Token[] }) {
-  const words = tokens.filter((t) => t.pinyin);
+  const { t } = useTranslation();
+  const words = tokens.filter((tok) => tok.pinyin);
   return (
     <>
-      <p className="mb-2 text-xs text-muted">jieba segmentation + POS tags + CC-CEDICT glosses (deterministic, may differ from the teacher view).</p>
-      <V.WordCards words={words.map((t) => ({ word: t.word, pinyin: t.pinyin, pos: t.pos, gloss_en: t.gloss }))} />
+      <p className="mb-2 text-xs text-muted">{t("zhText.tokenizerNote")}</p>
+      <V.WordCards words={words.map((tok) => ({ word: tok.word, pinyin: tok.pinyin, pos: tok.pos, gloss_en: tok.gloss }))} />
     </>
   );
 }
@@ -245,6 +254,7 @@ function TokenTable({ tokens }: { tokens: Token[] }) {
 // ---------------------------------------------------------------- en_text
 
 export function EnTextEntry({ entry }: { entry: EntryOf<"en_text"> }) {
+  const { t } = useTranslation();
   const { base: b, query } = entry;
   const sec = { kind: "en_text", query } as const;
   return (
@@ -254,7 +264,7 @@ export function EnTextEntry({ entry }: { entry: EntryOf<"en_text"> }) {
         <div className="text-muted">{b.interpretation}</div>
       </Head>
       <div className="mb-3.5 grid gap-3">
-        {b.translations.map((t, i) => (
+        {b.translations.map((tr, i) => (
           <div
             key={i}
             className={cx(
@@ -263,21 +273,21 @@ export function EnTextEntry({ entry }: { entry: EntryOf<"en_text"> }) {
             )}
           >
             <div className="flex items-center gap-1.5">
-              <Ruby className="font-zh text-[28px]/[1.6] font-medium" text={t.zh} reading={t.pinyin} />
-              <SpeakButton text={t.zh} />
-              <IconButton title="Analyse this sentence" onClick={() => navigate(t.zh, "zh_text")}>↗</IconButton>
+              <Ruby className="font-zh text-[28px]/[1.6] font-medium" text={tr.zh} reading={tr.pinyin} />
+              <SpeakButton text={tr.zh} />
+              <IconButton title={t("common.analyseSentence")} onClick={() => navigate(tr.zh, "zh_text")}>↗</IconButton>
             </div>
-            <Badges>{i === 0 && <Badge>best</Badge>}<Badge>{t.register}</Badge></Badges>
-            <div className="mt-1 text-muted">Lit. “{t.back_translation}”</div>
-            <div><T>{t.note}</T></div>
+            <Badges>{i === 0 && <Badge>{t("enText.best")}</Badge>}<Badge>{tr.register}</Badge></Badges>
+            <div className="mt-1 text-muted">{t("enText.literally", { text: tr.back_translation })}</div>
+            <div><T>{tr.note}</T></div>
           </div>
         ))}
       </div>
-      {b.notes && <Card title="Notes"><p><T>{b.notes}</T></p></Card>}
+      {b.notes && <Card title={t("enText.notes")}><p><T>{b.notes}</T></p></Card>}
       <Sections>
-        <Section<S["en_text"]["breakdown"]> {...sec} name="breakdown" label="Break down the translation" render={(d) => <V.BreakdownView data={d} />} />
-        <Section<S["en_text"]["examples"]> {...sec} name="examples" label="Examples in context" render={(d) => <V.ExamplesView data={d} />} />
-        <Section<S["en_text"]["related"]> {...sec} name="related" label="Related vocabulary" render={(d) => <V.RelatedView data={d} />} />
+        <Section<S["en_text"]["breakdown"]> {...sec} name="breakdown" label={t("sections.en_text.breakdown")} render={(d) => <V.BreakdownView data={d} />} />
+        <Section<S["en_text"]["examples"]> {...sec} name="examples" label={t("sections.en_text.examples")} render={(d) => <V.ExamplesView data={d} />} />
+        <Section<S["en_text"]["related"]> {...sec} name="related" label={t("sections.en_text.related")} render={(d) => <V.RelatedView data={d} />} />
       </Sections>
     </>
   );
@@ -286,6 +296,7 @@ export function EnTextEntry({ entry }: { entry: EntryOf<"en_text"> }) {
 // ---------------------------------------------------------------- grammar
 
 export function GrammarEntry({ entry }: { entry: EntryOf<"grammar"> }) {
+  const { t } = useTranslation();
   const { base: b, query } = entry;
   const sec = { kind: "grammar", query } as const;
   return (
@@ -296,14 +307,14 @@ export function GrammarEntry({ entry }: { entry: EntryOf<"grammar"> }) {
         <Gloss>{b.summary}</Gloss>
         <Badges><Badge>{b.level}</Badge></Badges>
       </Head>
-      <Card title="Explanation"><Markdown text={b.explanation} /></Card>
-      <Card title="Examples">
+      <Card title={t("grammar.explanation")}><Markdown text={b.explanation} /></Card>
+      <Card title={t("grammar.examples")}>
         {b.examples.map((e, i) => <Example key={i} zh={e.zh} en={e.en} note={e.note} />)}
       </Card>
       <Sections>
-        <Section<S["grammar"]["mistakes"]> {...sec} name="mistakes" label="Common mistakes" render={(d) => <V.MistakesView data={d} />} />
-        <Section<S["grammar"]["compare"]> {...sec} name="compare" label="Compare with similar patterns" render={(d) => <V.CompareView data={d} />} />
-        <Section<S["grammar"]["examples"]> {...sec} name="examples" label="More examples" render={(d) => <V.ExamplesView data={d} />} />
+        <Section<S["grammar"]["mistakes"]> {...sec} name="mistakes" label={t("sections.grammar.mistakes")} render={(d) => <V.MistakesView data={d} />} />
+        <Section<S["grammar"]["compare"]> {...sec} name="compare" label={t("sections.grammar.compare")} render={(d) => <V.CompareView data={d} />} />
+        <Section<S["grammar"]["examples"]> {...sec} name="examples" label={t("sections.grammar.examples")} render={(d) => <V.ExamplesView data={d} />} />
       </Sections>
     </>
   );
@@ -312,6 +323,7 @@ export function GrammarEntry({ entry }: { entry: EntryOf<"grammar"> }) {
 // ---------------------------------------------------------------- question
 
 export function QuestionEntry({ entry }: { entry: EntryOf<"question"> }) {
+  const { t } = useTranslation();
   const { base: b, query } = entry;
   return (
     <>
@@ -320,7 +332,7 @@ export function QuestionEntry({ entry }: { entry: EntryOf<"question"> }) {
       </Head>
       <Card><Markdown text={b.answer} /></Card>
       {b.key_terms.length > 0 && (
-        <Card title="Key terms">
+        <Card title={t("question.keyTerms")}>
           <Chips>{b.key_terms.map((w, i) => <WordChip key={i} w={w} />)}</Chips>
         </Card>
       )}
@@ -332,7 +344,7 @@ export function QuestionEntry({ entry }: { entry: EntryOf<"question"> }) {
         </div>
       )}
       <Sections>
-        <Section<S["question"]["examples"]> kind="question" query={query} name="examples" label="Example sentences" render={(d) => <V.ExamplesView data={d} />} />
+        <Section<S["question"]["examples"]> kind="question" query={query} name="examples" label={t("sections.question.examples")} render={(d) => <V.ExamplesView data={d} />} />
       </Sections>
     </>
   );

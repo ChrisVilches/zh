@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { cx } from "./ui.tsx";
 
 // Copies text to the clipboard; styled to sit next to SpeakButton. Shows a check briefly after
@@ -7,12 +8,13 @@ import { cx } from "./ui.tsx";
 type State = "idle" | "copied" | "error";
 
 export function CopyButton({ text, className = "" }: { text: string; className?: string }) {
+  const { t } = useTranslation();
   const [state, setState] = useState<State>("idle");
 
   useEffect(() => {
     if (state === "idle") return;
-    const t = setTimeout(() => setState("idle"), 1500);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setState("idle"), 1500);
+    return () => clearTimeout(timer);
   }, [state]);
 
   const copy = () =>
@@ -21,7 +23,7 @@ export function CopyButton({ text, className = "" }: { text: string; className?:
       () => setState("error"),
     );
 
-  const title = state === "copied" ? "Copied" : state === "error" ? "Couldn't copy" : "Copy to clipboard";
+  const title = state === "copied" ? t("copy.copied") : state === "error" ? t("copy.failed") : t("copy.copy");
   return (
     <button
       className={cx(

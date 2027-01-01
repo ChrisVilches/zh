@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { nativePopups } from "../extension.ts";
 import { navigate } from "../nav.ts";
 import type { Kind } from "../types.ts";
@@ -13,6 +14,7 @@ const btn = "text-pop-fg transition-colors hover:bg-accent hover:text-white";
  * the bottom edge (see floating.ts). Follows its pop-up setting (nativePopups in extension.ts).
  */
 export function SelectionPopover() {
+  const { t } = useTranslation();
   const [sel, setSel] = useState<{ text: string; rect: DOMRect; docked: boolean } | null>(null);
   const { ref, style } = useFloating<HTMLDivElement>(sel?.rect ?? null, sel?.docked);
 
@@ -78,11 +80,11 @@ export function SelectionPopover() {
       style={style}
       onMouseDown={(e) => e.preventDefault()}
     >
-      <button className={b} onClick={() => go()}>Look up</button>
-      <button className={b} onClick={() => go("word")}>Word</button>
-      <button className={b} onClick={() => go("zh_text")}>Sentence</button>
-      <button className={b} onClick={() => go("en_text")}>EN→ZH</button>
-      <button className={b} onClick={() => go("question")}>Ask</button>
+      <button className={b} onClick={() => go()}>{t("selection.lookUp")}</button>
+      <button className={b} onClick={() => go("word")}>{t("selection.word")}</button>
+      <button className={b} onClick={() => go("zh_text")}>{t("selection.sentence")}</button>
+      <button className={b} onClick={() => go("en_text")}>{t("selection.enToZh")}</button>
+      <button className={b} onClick={() => go("question")}>{t("selection.ask")}</button>
     </div>
   );
 }

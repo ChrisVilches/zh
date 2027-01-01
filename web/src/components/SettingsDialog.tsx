@@ -1,6 +1,9 @@
 import { Fragment, useId, useRef, type ReactNode } from "react";
-import { updateSettings, useSettings, type PinyinMode, type PopupMode } from "../settings.ts";
-import { canUseExtension, EXTENSION_LINKS, useExtension, type ExtensionState } from "../extension.ts";
+import { Trans, useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
+import { updateSettings, useSettings, type PinyinMode, type PopupMode, type Settings } from "../settings.ts";
+import { canUseExtension, EXTENSION_LINKS, useExtension } from "../extension.ts";
+import { LOCALES, resolveLocale, type Locale } from "../i18n.ts";
 import { cx, Toggle } from "./ui.tsx";
 
 export const link = "text-accent underline-offset-2 hover:underline";
@@ -21,6 +24,7 @@ export function ExtensionLinks() {
  * focus back to the button on close; pressing the backdrop is the only part added here.
  */
 export function SettingsButton() {
+  const { t } = useTranslation();
   const dialog = useRef<HTMLDialogElement>(null);
   // Close only when the press both starts and ends on the backdrop, so dragging a text
   // selection out of the panel doesn't dismiss it.
@@ -30,8 +34,8 @@ export function SettingsButton() {
     <>
       <button
         className="grid size-10 flex-none place-items-center rounded-md text-muted transition-colors hover:bg-hover hover:text-ink"
-        title="Settings"
-        aria-label="Settings"
+        title={t("settings.title")}
+        aria-label={t("settings.title")}
         aria-haspopup="dialog"
         onClick={() => dialog.current?.showModal()}
       >
@@ -56,12 +60,12 @@ export function SettingsButton() {
         {/* The panel fills the dialog box, so a press on the dialog element itself is on the backdrop. */}
         <div className="flex max-h-[calc(100dvh-2rem)] flex-col">
           <header className="flex items-center justify-between gap-3 border-b border-line py-3 pr-3 pl-5">
-            <h2 id={titleId} className="text-lg font-semibold">Settings</h2>
+            <h2 id={titleId} className="text-lg font-semibold">{t("settings.title")}</h2>
             <form method="dialog">
               <button
                 className="grid size-9 place-items-center rounded-md text-muted transition-colors hover:bg-hover hover:text-ink"
-                title="Close"
-                aria-label="Close"
+                title={t("common.close")}
+                aria-label={t("common.close")}
               >
                 <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
                   <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" fill="none" />
@@ -70,6 +74,7 @@ export function SettingsButton() {
             </form>
           </header>
           <div className="overflow-y-auto px-5 pt-2 pb-5">
+            <LanguageSetting />
             <PinyinSetting />
             <TooltipSetting />
             <SelectionBarSetting />
@@ -94,30 +99,51 @@ function Setting({ title, control, children }: { title: string; control?: (label
   );
 }
 
-function PinyinSetting() {
-  const { pinyin } = useSettings();
-  const explanation: Record<PinyinMode, string> = {
-    hover: "With the mouse, hovering a word shows the word tooltip with its pinyin, whenever the word tooltip below shows for the mouse.",
-    always: "Pinyin is written above every character. Hovering a word with the mouse shows nothing.",
-    off: "No pinyin over running text, and hovering a word with the mouse shows nothing.",
-  };
+/**
+ * Each language is offered under its own name, so someone who landed in the wrong one can
+ * still find theirs. Auto says which one it picks, since the browser decides.
+ */
+function LanguageSetting() {
+  const { t } = useTranslation();
+  const { locale } = useSettings();
+  const languages = (Object.entries(LOCALES) as [Locale, string][]).map(
+    ([l, name]): [Locale, ReactNode] => [l, <span lang={l}>{name}</span>],
+  );
   return (
     <Setting
-      title="Pinyin"
+      title={t("settings.language.title")}
+      control={(id) => (
+        <Toggle<Settings["locale"]>
+          labelledBy={id}
+          options={[["auto", t("settings.language.auto")], ...languages]}
+          value={locale}
+          onChange={(locale) => updateSettings({ locale })}
+        />
+      )}
+    >
+      {locale === "auto" && <p>{t("settings.language.autoNote", { language: LOCALES[resolveLocale("auto")] })}</p>}
+      <p>{t("settings.language.note")}</p>
+    </Setting>
+  );
+}
+
+function PinyinSetting() {
+  const { t } = useTranslation();
+  const { pinyin } = useSettings();
+  return (
+    <Setting
+      title={t("settings.pinyin.title")}
       control={(id) => (
         <Toggle<PinyinMode>
           labelledBy={id}
-          options={[["hover", "on hover"], ["always", "always"], ["off", "off"]]}
+          options={[["hover", t("settings.pinyin.hover")], ["always", t("settings.pinyin.always")], ["off", t("settings.pinyin.off")]]}
           value={pinyin}
           onChange={(pinyin) => updateSettings({ pinyin })}
         />
       )}
     >
-      <p>{explanation[pinyin]}</p>
-      <p>
-        Whatever this is set to, tapping a word on a touchscreen still shows its pinyin in the word tooltip,
-        and headwords and analysed sentences always show theirs.
-      </p>
+      <p>{t(`settings.pinyin.explain.${pinyin}`)}</p>
+      <p>{t("settings.pinyin.touch")}</p>
     </Setting>
   );
 }
@@ -128,73 +154,58 @@ function PinyinSetting() {
  * themselves, and that section's status line says what auto means without the extension.
  * Explaining them again under each pop-up would repeat the same list twice.
  */
-function popupToggle(value: PopupMode, onChange: (v: PopupMode) => void) {
+function popupToggle(t: TFunction, value: PopupMode, onChange: (v: PopupMode) => void) {
   return (id: string) => (
-    <Toggle<PopupMode> labelledBy={id} options={[["auto", "auto"], ["on", "always"], ["off", "off"]]} value={value} onChange={onChange} />
+    <Toggle<PopupMode>
+      labelledBy={id}
+      options={[["auto", t("settings.popup.auto")], ["on", t("settings.popup.on")], ["off", t("settings.popup.off")]]}
+      value={value}
+      onChange={onChange}
+    />
   );
 }
 
 function TooltipSetting() {
+  const { t } = useTranslation();
   const { tooltips } = useSettings();
   return (
-    <Setting title="Word tooltip" control={popupToggle(tooltips, (tooltips) => updateSettings({ tooltips }))}>
-      <p>A word's pinyin and a short gloss.</p>
-      <p>
-        With the mouse, it shows next to a word while you hover it (if Pinyin is set to on hover), and
-        clicking the word opens its entry.
-      </p>
-      <p>
-        On a touchscreen, tapping a word shows it as a sheet at the bottom of the screen, with a Look up
-        button to open the entry. With the tooltip off, tapping a word opens its entry straight away.
-      </p>
+    <Setting title={t("settings.tooltip.title")} control={popupToggle(t, tooltips, (tooltips) => updateSettings({ tooltips }))}>
+      <p>{t("settings.tooltip.what")}</p>
+      <p>{t("settings.tooltip.mouse")}</p>
+      <p>{t("settings.tooltip.touch")}</p>
     </Setting>
   );
 }
 
 function SelectionBarSetting() {
+  const { t } = useTranslation();
   const { selectionBar } = useSettings();
   return (
-    <Setting title="Selection bar" control={popupToggle(selectionBar, (selectionBar) => updateSettings({ selectionBar }))}>
-      <p>Appears when you select text, with buttons to look it up as a word or a sentence, translate it from English, or ask about it.</p>
-      <p>
-        With the mouse it floats over the selection. On a touchscreen it sits at the top of the screen,
-        out of the way of the browser's own selection menu.
-      </p>
+    <Setting title={t("settings.selectionBar.title")} control={popupToggle(t, selectionBar, (selectionBar) => updateSettings({ selectionBar }))}>
+      <p>{t("settings.selectionBar.what")}</p>
+      <p>{t("settings.selectionBar.where")}</p>
     </Setting>
   );
 }
 
-const extensionStatus: Record<ExtensionState, string> = {
-  checking: "Checking whether ShangHover is installed in this browser…",
-  active: "ShangHover is active on this page.",
-  inactive: "ShangHover is switched off on this page, so auto works like always for now.",
-  missing: "ShangHover isn't installed in this browser, so auto works like always.",
-};
-
 /** How the pop-up settings deal with ShangHover, and whether it's here. */
 function ShangHoverInfo() {
+  const { t } = useTranslation();
   const extension = useExtension();
+  const b = <span className="text-ink" />;
   return (
-    <Setting title="Using ShangHover">
-      <p>
-        If you also use ShangHover, its pop-ups can show up on top of zh's tooltip and selection bar when
-        you use the mouse. The auto, always and off choices above decide what happens then:
-      </p>
+    <Setting title={t("settings.shanghover.title")}>
+      <p>{t("settings.shanghover.intro")}</p>
       <ul className="list-disc space-y-1 pl-5">
-        <li>
-          <span className="text-ink">Auto</span> hides zh's pop-up for the mouse while ShangHover is active
-          here. On a touchscreen it still shows, since ShangHover only reacts to a mouse.
-        </li>
-        <li>
-          <span className="text-ink">Always</span> shows zh's pop-up anyway, next to ShangHover's.
-        </li>
-        <li>
-          <span className="text-ink">Off</span> never shows zh's pop-up.
-        </li>
+        <li><Trans i18nKey="settings.shanghover.auto" components={{ b }} /></li>
+        <li><Trans i18nKey="settings.shanghover.always" components={{ b }} /></li>
+        <li><Trans i18nKey="settings.shanghover.off" components={{ b }} /></li>
       </ul>
       <p className="text-ink">
-        {extensionStatus[extension]}
-        {extension === "missing" && canUseExtension && <> Get it from <ExtensionLinks />.</>}
+        {t(`settings.shanghover.${extension}`)}
+        {extension === "missing" && canUseExtension && (
+          <> <Trans i18nKey="settings.shanghover.getIt" components={{ links: <ExtensionLinks /> }} /></>
+        )}
       </p>
     </Setting>
   );

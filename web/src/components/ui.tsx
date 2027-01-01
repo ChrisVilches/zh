@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { fetchSection } from "../api.ts";
 import { entryHref, linkClick, navigate, openWord } from "../nav.ts";
 import { toggleAutoSection, useSettings } from "../settings.ts";
@@ -145,11 +146,12 @@ export function WordChip({ w }: { w: { word: string; pinyin: string; gloss_en: s
 
 /** An example sentence. The ↗ button opens the whole sentence as a zh_text entry. */
 export function Example({ zh, en, note, tag }: { zh: string; en: string; note?: string; tag?: string }) {
+  const { t } = useTranslation();
   return (
     <div className={cx("py-1.5", sep)}>
       <div className="flex flex-wrap items-center gap-0.5 font-zh text-[19px]/[1.7]">
         <T>{zh}</T>
-        <IconButton title="Analyse this sentence" onClick={() => navigate(zh, "zh_text")}>
+        <IconButton title={t("common.analyseSentence")} onClick={() => navigate(zh, "zh_text")}>
           ↗
         </IconButton>
         {tag && <span className={cx(badgeClass(tag, "text-[11px]"), "ml-1.5 font-sans")}>{tag}</span>}
@@ -295,6 +297,7 @@ export function Spinner({ label }: { label?: string }) {
 }
 
 export function ErrorBox({ error, onRetry }: { error: string; onRetry?: () => void }) {
+  const { t } = useTranslation();
   return (
     <div className="my-2.5 flex items-center justify-between gap-3 rounded-lg border border-accent/30 bg-accent-soft px-3.5 py-2.5 text-accent">
       {error}
@@ -303,7 +306,7 @@ export function ErrorBox({ error, onRetry }: { error: string; onRetry?: () => vo
           className="flex-none rounded-md border border-accent px-2.5 py-0.5 transition-colors hover:bg-accent hover:text-paper"
           onClick={onRetry}
         >
-          Retry
+          {t("common.retry")}
         </button>
       )}
     </div>
@@ -327,6 +330,7 @@ export function Section<D>({
   label: string;
   render: (data: D) => ReactNode;
 }) {
+  const { t } = useTranslation();
   const settings = useSettings();
   const pinned = settings.autoSections[kind]?.includes(name) ?? false;
   const [open, setOpen] = useState(pinned);
@@ -365,13 +369,13 @@ export function Section<D>({
         </button>
         <span className="flex gap-0.5 pr-2">
           {state.data && open && (
-            <IconButton title="Regenerate" onClick={() => load(true)}>
+            <IconButton title={t("common.regenerate")} onClick={() => load(true)}>
               ↻
             </IconButton>
           )}
           <IconButton
             active={pinned}
-            title={pinned ? "Stop auto-loading this section" : "Always load this section"}
+            title={pinned ? t("sections.unpin") : t("sections.pin")}
             onClick={() => toggleAutoSection(kind, name)}
           >
             {pinned ? "★" : "☆"}
@@ -380,7 +384,7 @@ export function Section<D>({
       </header>
       {open && (
         <div className="border-t border-line px-5 pt-1 pb-4">
-          {state.loading && <Spinner label="Generating…" />}
+          {state.loading && <Spinner label={t("common.generating")} />}
           {state.error && <ErrorBox error={state.error} onRetry={() => load()} />}
           {state.data && render(state.data)}
         </div>

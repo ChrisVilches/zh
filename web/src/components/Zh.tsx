@@ -1,4 +1,5 @@
 import { memo, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { readWords } from "../../../server/src/readings.ts";
 import { fetchGloss, fetchSegments, peekSegments, type Gloss } from "../api.ts";
 import { DOCKED, pressedByTouch, useFloating } from "./floating.ts";
@@ -198,6 +199,7 @@ document.addEventListener("selectionchange", () => {
 });
 
 export function Tooltip() {
+  const { t: tr } = useTranslation();
   const t = useSyncExternalStore(
     (l) => (tipListeners.add(l), () => tipListeners.delete(l)),
     () => tip,
@@ -215,7 +217,7 @@ export function Tooltip() {
   const { ref, style } = useFloating<HTMLDivElement>(t?.rect ?? null, t?.pinned);
   if (!t) return null;
   const { word, pinned } = t;
-  const missing = pinned ? "not in dictionary" : "not in dictionary — click to look up";
+  const missing = pinned ? tr("tooltip.notInDictionary") : tr("tooltip.notInDictionaryClick");
   const body: ReactNode = gloss?.gloss ?? (gloss ? <em>{missing}</em> : "…");
   const place = pinned
     ? `${DOCKED} px-4 pt-3 text-[15px]/[1.45]`
@@ -236,7 +238,7 @@ export function Tooltip() {
             openWord(word.text);
           }}
         >
-          Look up
+          {tr("common.lookUp")}
         </button>
       )}
     </div>

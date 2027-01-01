@@ -67,10 +67,19 @@ rsvg-convert -w 512 -h 512 icons/maskable.svg -o public/icon-maskable-512.png
 rsvg-convert -w 180 -h 180 icons/maskable.svg -o public/apple-touch-icon.png
 ```
 
+## Interface language
+
+The interface is in English or Simplified Chinese ([i18next](https://www.i18next.com/) with react-i18next, set up in `web/src/i18n.ts`). Only the interface is translated: prompts, entries, dictionary data and server messages stay as they are. Settings → Language offers auto, which follows the browser's languages (the first one zh has, else English), or a fixed language, saved in `localStorage` under `zh.settings`. The page's `lang` attribute follows the language, so the browser picks Simplified glyphs.
+
+The texts are in `web/src/locales/<locale>.json`, with nested keys by area and `{{name}}` placeholders. `<links/>`- and `<b>`-style tags are filled in by `<Trans>`. `t()` is typed against `en.json`, and every locale must have all of `en.json`'s keys, so `npm run typecheck -w web` catches a misspelt key and a missing translation alike.
+
+To add a language, copy `en.json` to `web/src/locales/<locale>.json`, translate it, and add it to `LOCALES` (under its own name) and `resources` in `web/src/i18n.ts`.
+
 ## Adding a section
 
 1. Add a schema and an instruction to `SECTIONS[kind]` in `server/src/schemas.ts`.
 2. Add a renderer in `web/src/entries/sectionViews.tsx` and a `<Section>` line in that kind's entry in `web/src/entries/entries.tsx`.
+3. Add its label under `sections.<kind>` in every `web/src/locales/*.json`.
 
 ## TODO
 - Pronunciation audio for examples and other text (only entry headwords/sentences have it so far; see the TODO in `web/src/components/Zh.tsx`).

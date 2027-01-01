@@ -3,11 +3,8 @@ import type { Entry, Kind } from "../../server/src/schemas.ts";
 
 export type EntryOf<K extends Kind> = Extract<Entry, { kind: K }>;
 
-export const KIND_LABELS: Record<Kind, string> = {
-  word: "Word",
-  hanzi: "Character",
-  zh_text: "Chinese sentence",
-  en_text: "English → Chinese",
-  grammar: "Grammar",
-  question: "Question",
-};
+// Every kind, in the type selector's order; a Record so a new kind can't be left out.
+// (Taken from schemas.ts as a value, KINDS would pull zod into the bundle.) Their names
+// are under "kind" in locales/*.json.
+const KIND_ORDER: Record<Kind, true> = { word: true, hanzi: true, zh_text: true, en_text: true, grammar: true, question: true };
+export const KINDS = Object.keys(KIND_ORDER) as Kind[];

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { cx, Dot } from "./ui.tsx";
 
 // Plays server-generated pronunciation audio (/api/tts). One clip at a time: starting a new
@@ -9,6 +10,7 @@ let current: { audio: HTMLAudioElement; stop: () => void } | null = null;
 type State = "idle" | "loading" | "playing" | "error";
 
 export function SpeakButton({ text, className = "" }: { text: string; className?: string }) {
+  const { t } = useTranslation();
   const [state, setState] = useState<State>("idle");
   const [error, setError] = useState("");
 
@@ -33,7 +35,7 @@ export function SpeakButton({ text, className = "" }: { text: string; className?
       // The <audio> element hides the server's message; fetch it for the tooltip.
       const res = await fetch(audio.src).catch(() => null);
       const body = res && !res.ok ? await res.json().catch(() => null) : null;
-      setError(body?.error ?? "Couldn't play audio");
+      setError(body?.error ?? t("speak.failed"));
       setState("error");
     };
     setState("loading");
@@ -43,7 +45,7 @@ export function SpeakButton({ text, className = "" }: { text: string; className?
   };
 
   const title =
-    state === "error" ? error : state === "playing" ? "Stop" : state === "loading" ? "Loading…" : "Play pronunciation";
+    state === "error" ? error : state === "playing" ? t("speak.stop") : state === "loading" ? t("speak.loading") : t("speak.play");
   return (
     <button
       className={cx(

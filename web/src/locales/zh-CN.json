@@ -1,0 +1,235 @@
+{
+  "common": {
+    "close": "关闭",
+    "clear": "清除",
+    "dismiss": "不再显示",
+    "retry": "重试",
+    "regenerate": "重新生成",
+    "generating": "生成中…",
+    "lookUp": "查询",
+    "analyseSentence": "分析这个句子",
+    "openGrammarPoint": "打开这个语法点"
+  },
+  "kind": {
+    "auto": "自动",
+    "word": "词语",
+    "hanzi": "汉字",
+    "zh_text": "中文句子",
+    "en_text": "英译中",
+    "grammar": "语法",
+    "question": "提问"
+  },
+  "topBar": {
+    "home": "首页",
+    "placeholder": "输入任意内容：学习、行、我把作业写完了、“to procrastinate”、把字句、的/地/得的区别…",
+    "kindTitle": "指定查询的解读方式"
+  },
+  "home": {
+    "title": "zh · 学中文",
+    "intro": "输入词语、汉字、句子、英文、语法结构，或者直接提问。鼠标悬停在中文上可看拼音，点击可查询，选中文字也可以查询。",
+    "bookmarks": "书签",
+    "recent": "最近查询",
+    "extensionHint": "想在这里和其他任何网站上悬停中文时看到完整的词典条目，可以安装 ShangHover 浏览器扩展（<links/>）。安装后 zh 会把悬停交给它，只在触屏上保留自己的弹窗。"
+  },
+  "footer": {
+    "getExtension": "获取 ShangHover 扩展：<links/>",
+    "generatedBy": "条目由 {{model}} 生成"
+  },
+  "entry": {
+    "showingAs": "显示为",
+    "showingAsTitle": "如需以其他类型显示，请在搜索框旁的选择器中选择类型",
+    "regenerate": "重新生成这个条目",
+    "bookmark": "加入书签",
+    "removeBookmark": "移除书签",
+    "lookingUp": "查询中",
+    "traditional": "繁体",
+    "dictionary": "词典 · CC-CEDICT",
+    "notInDictionary": "CC-CEDICT 中没有收录。"
+  },
+  "word": {
+    "meanings": "释义"
+  },
+  "hanzi": {
+    "radical": "部首 <r/> {{meaning}}",
+    "strokes_one": "{{count}} 画",
+    "strokes_other": "{{count}} 画",
+    "readings": "读音",
+    "composition": "构成与字源"
+  },
+  "zhText": {
+    "literally": "直译：{{text}}",
+    "correction": "更正：",
+    "words": "词语",
+    "teacher": "老师",
+    "tokenizer": "分词器",
+    "tokenizerNote": "jieba 分词 + 词性标注 + CC-CEDICT 释义（结果固定，可能与老师视图不同）。",
+    "grammar": "语法"
+  },
+  "enText": {
+    "best": "最佳",
+    "literally": "直译：“{{text}}”",
+    "notes": "说明"
+  },
+  "grammar": {
+    "explanation": "讲解",
+    "examples": "例句"
+  },
+  "question": {
+    "keyTerms": "关键词"
+  },
+  "sections": {
+    "pin": "总是加载这一部分",
+    "unpin": "不再自动加载这一部分",
+    "word": {
+      "synonyms": "近义词与反义词",
+      "examples": "更多例句",
+      "collocations": "搭配与量词",
+      "usage": "用法与语法",
+      "hanzi": "逐字解析",
+      "readings": "发音详解",
+      "related": "相关词语"
+    },
+    "hanzi": {
+      "words": "含有这个字的词语",
+      "examples": "例句",
+      "lookalikes": "形近字",
+      "homophones": "同音字",
+      "readings": "发音详解"
+    },
+    "zh_text": {
+      "grammar": "语法详解",
+      "paraphrases": "其他说法",
+      "examples": "类似的句子"
+    },
+    "en_text": {
+      "breakdown": "拆解译文",
+      "examples": "语境中的例句",
+      "related": "相关词汇"
+    },
+    "grammar": {
+      "mistakes": "常见错误",
+      "compare": "与相似结构比较",
+      "examples": "更多例句"
+    },
+    "question": {
+      "examples": "例句"
+    }
+  },
+  "views": {
+    "synonyms": "近义词",
+    "antonyms": "反义词",
+    "measureWords": "量词",
+    "collocations": "搭配",
+    "radical": "部首",
+    "inThisWord": "在这个词中：",
+    "patterns": "句型",
+    "commonMistakes": "常见错误",
+    "otherReadings": "其他读音",
+    "toneSandhi": "变调：",
+    "taiwan": "台湾：",
+    "erhua": "儿化：",
+    "tips": "提示："
+  },
+  "readings": {
+    "char": "字",
+    "pinyin": "拼音",
+    "tone": "声调",
+    "initial": "声母",
+    "final": "韵母",
+    "zhuyin": "注音",
+    "neutral": "轻声"
+  },
+  "scripts": {
+    "title": "繁体与日文",
+    "same": "简体、繁体和日文写法相同",
+    "notUsed": "日文中不使用",
+    "lookUpChar": "查询 {{char}}",
+    "legendTraditional": "繁体与简体不同",
+    "legendJapanese": "日文与繁体不同",
+    "legendNotUsed": "日文中不使用",
+    "grade": {
+      "rare": "非常用汉字（罕用）",
+      "school": "常用汉字 · {{grade}} 年级",
+      "joyo": "常用汉字",
+      "names": "人名用汉字"
+    },
+    "jlpt": "JLPT（旧）{{level}} 级",
+    "relation": {
+      "same": "意思相同",
+      "similar": "意思相近",
+      "different": "假朋友",
+      "notUsed": "日文中不使用"
+    }
+  },
+  "tooltip": {
+    "notInDictionary": "词典中没有收录",
+    "notInDictionaryClick": "词典中没有收录——点击查询"
+  },
+  "selection": {
+    "lookUp": "查询",
+    "word": "词语",
+    "sentence": "句子",
+    "enToZh": "英译中",
+    "ask": "提问"
+  },
+  "copy": {
+    "copy": "复制到剪贴板",
+    "copied": "已复制",
+    "failed": "无法复制"
+  },
+  "speak": {
+    "play": "播放发音",
+    "stop": "停止",
+    "loading": "加载中…",
+    "failed": "无法播放音频"
+  },
+  "settings": {
+    "title": "设置",
+    "language": {
+      "title": "语言",
+      "auto": "自动",
+      "autoNote": "自动会跟随浏览器的语言，目前显示为{{language}}。",
+      "note": "只翻译界面。条目仍然用英文讲解中文。"
+    },
+    "pinyin": {
+      "title": "拼音",
+      "hover": "悬停时",
+      "always": "总是",
+      "off": "关闭",
+      "explain": {
+        "hover": "使用鼠标时，只要下面的词语提示对鼠标开启，悬停在词语上就会显示带拼音的词语提示。",
+        "always": "每个汉字上方都标注拼音。用鼠标悬停在词语上不显示任何内容。",
+        "off": "正文不标注拼音，用鼠标悬停在词语上也不显示任何内容。"
+      },
+      "touch": "无论如何设置，在触屏上点按词语仍会在词语提示中显示拼音，词头和分析的句子也总会显示拼音。"
+    },
+    "popup": {
+      "auto": "自动",
+      "on": "总是",
+      "off": "关闭"
+    },
+    "tooltip": {
+      "title": "词语提示",
+      "what": "显示词语的拼音和简短释义。",
+      "mouse": "使用鼠标时，悬停在词语上会在旁边显示（拼音需设为悬停时），点击词语会打开它的条目。",
+      "touch": "在触屏上，点按词语会在屏幕底部以面板显示，并带有“查询”按钮来打开条目。关闭词语提示后，点按词语会直接打开它的条目。"
+    },
+    "selectionBar": {
+      "title": "选中工具栏",
+      "what": "选中文字时出现，可以将其作为词语或句子查询、从英文翻译，或者就它提问。",
+      "where": "使用鼠标时，它浮在选中的文字上方。在触屏上，它位于屏幕顶部，避开浏览器自带的选择菜单。"
+    },
+    "shanghover": {
+      "title": "配合 ShangHover 使用",
+      "intro": "如果你同时使用 ShangHover，用鼠标时它的弹窗可能会出现在 zh 的词语提示和选中工具栏上面。上面的“自动”“总是”“关闭”决定这时会怎样：",
+      "auto": "<b>自动</b>：ShangHover 在本页启用时，隐藏 zh 对鼠标的弹窗。在触屏上仍会显示，因为 ShangHover 只响应鼠标。",
+      "always": "<b>总是</b>：照样显示 zh 的弹窗，与 ShangHover 的并列。",
+      "off": "<b>关闭</b>：从不显示 zh 的弹窗。",
+      "checking": "正在检查此浏览器是否安装了 ShangHover…",
+      "active": "ShangHover 在本页已启用。",
+      "inactive": "ShangHover 在本页已关闭，所以“自动”暂时等同于“总是”。",
+      "missing": "此浏览器没有安装 ShangHover，所以“自动”等同于“总是”。",
+      "getIt": "可以从 <links/> 获取。"
+    }
+  }
+}

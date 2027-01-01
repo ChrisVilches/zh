@@ -1,5 +1,6 @@
 // Renderers for section payloads. Several kinds share the same section shapes.
 import type { ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { navigate, openWord } from "../nav.ts";
 import type { Sections } from "../types.ts";
 import { Block, Chips, cx, Example, Formula, IconButton, Pos, sep, SubHead, tile, tileBase, tileGl, tilePy, WordChip } from "../components/ui.tsx";
@@ -31,9 +32,10 @@ function Row({ head, children }: { head: ReactNode; children: ReactNode }) {
 const Para = ({ children }: { children: ReactNode }) => <p className="my-2.5">{children}</p>;
 
 export function SynonymsView({ data }: { data: W["synonyms"] }) {
+  const { t } = useTranslation();
   return (
     <>
-      <SubHead>Synonyms 近义词</SubHead>
+      <SubHead>{t("views.synonyms")}</SubHead>
       <Rows>
         {data.synonyms.map((s, i) => (
           <Row key={i} head={<WordChip w={s} />}>{s.difference}</Row>
@@ -41,7 +43,7 @@ export function SynonymsView({ data }: { data: W["synonyms"] }) {
       </Rows>
       {data.antonyms.length > 0 && (
         <>
-          <SubHead>Antonyms 反义词</SubHead>
+          <SubHead>{t("views.antonyms")}</SubHead>
           <Chips>{data.antonyms.map((a, i) => <WordChip key={i} w={a} />)}</Chips>
         </>
       )}
@@ -60,11 +62,12 @@ export function ExamplesView({ data }: { data: W["examples"] }) {
 }
 
 export function CollocationsView({ data }: { data: W["collocations"] }) {
+  const { t } = useTranslation();
   return (
     <>
       {data.measure_words.length > 0 && (
         <>
-          <SubHead>Measure words 量词</SubHead>
+          <SubHead>{t("views.measureWords")}</SubHead>
           <Rows>
             {data.measure_words.map((m, i) => (
               <Row
@@ -82,7 +85,7 @@ export function CollocationsView({ data }: { data: W["collocations"] }) {
           </Rows>
         </>
       )}
-      <SubHead>Collocations 搭配</SubHead>
+      <SubHead>{t("views.collocations")}</SubHead>
       <Rows>
         {data.collocations.map((c, i) => (
           <Row key={i} head={<div className="font-zh text-lg sm:min-w-40"><T>{c.phrase}</T></div>}>{c.en}</Row>
@@ -114,6 +117,7 @@ export function CharPart({ part, meaning, children }: { part: string; meaning: s
 }
 
 export function HanziView({ data }: { data: W["hanzi"] }) {
+  const { t } = useTranslation();
   return (
     <div className="grid gap-3 pt-3">
       {data.chars.map((c, i) => (
@@ -127,11 +131,11 @@ export function HanziView({ data }: { data: W["hanzi"] }) {
           <div className="flex flex-col gap-0.5">
             <div><b className="font-semibold">{c.pinyin}</b> — {c.meaning_en}</div>
             <div className="text-muted"><T>{c.meaning_zh}</T></div>
-            <div>Radical <T>{c.radical}</T> · <T>{c.structure}</T></div>
+            <div>{t("views.radical")} <T>{c.radical}</T> · <T>{c.structure}</T></div>
             <div>
               {c.components.map((p, j) => <CharPart key={j} part={p.part} meaning={p.meaning} />)}
             </div>
-            <div><i>In this word:</i> <T>{c.contribution}</T></div>
+            <div><i>{t("views.inThisWord")}</i> <T>{c.contribution}</T></div>
             <div className="mt-1 rounded-md bg-canvas px-2.5 py-1">💡 <T>{c.mnemonic}</T></div>
           </div>
         </div>
@@ -155,9 +159,10 @@ function MistakesList({ items }: { items: { wrong: string; right: string; why: s
 }
 
 export function UsageView({ data }: { data: W["usage"] }) {
+  const { t } = useTranslation();
   return (
     <>
-      <SubHead>Patterns</SubHead>
+      <SubHead>{t("views.patterns")}</SubHead>
       {data.patterns.map((p, i) => (
         <Block key={i}>
           <Formula><T>{p.pattern}</T></Formula>
@@ -167,7 +172,7 @@ export function UsageView({ data }: { data: W["usage"] }) {
       ))}
       {data.common_mistakes.length > 0 && (
         <>
-          <SubHead>Common mistakes</SubHead>
+          <SubHead>{t("views.commonMistakes")}</SubHead>
           <MistakesList items={data.common_mistakes} />
         </>
       )}
@@ -179,19 +184,20 @@ const th = "border-b border-line px-2.5 py-1 text-left text-xs font-semibold tex
 const td = "border-b border-line px-2.5 py-1";
 
 export function ReadingsView({ data }: { data: W["readings"] }) {
+  const { t } = useTranslation();
   return (
     <>
       <div className="overflow-x-auto">
         <table className="mt-3 mb-2.5 w-full">
           <thead>
-            <tr>{["Char", "Pinyin", "Tone", "Initial", "Final", "Zhuyin"].map((h) => <th key={h} className={th}>{h}</th>)}</tr>
+            <tr>{(["char", "pinyin", "tone", "initial", "final", "zhuyin"] as const).map((h) => <th key={h} className={th}>{t(`readings.${h}`)}</th>)}</tr>
           </thead>
           <tbody>
             {data.syllables.map((s, i) => (
               <tr key={i}>
                 <td className={cx(td, "font-zh text-[22px]")}><T>{s.char}</T></td>
                 <td className={cx(td, "font-semibold", TONE[s.tone])}>{s.pinyin}</td>
-                <td className={td}>{s.tone === 5 ? "neutral" : s.tone}</td>
+                <td className={td}>{s.tone === 5 ? t("readings.neutral") : s.tone}</td>
                 <td className={td}>{s.initial || "∅"}</td>
                 <td className={td}>{s.final}</td>
                 <td className={td}>{s.zhuyin}</td>
@@ -200,18 +206,18 @@ export function ReadingsView({ data }: { data: W["readings"] }) {
           </tbody>
         </table>
       </div>
-      {data.tone_sandhi && <Para><b>Tone sandhi:</b> <T>{data.tone_sandhi}</T></Para>}
+      {data.tone_sandhi && <Para><b>{t("views.toneSandhi")}</b> <T>{data.tone_sandhi}</T></Para>}
       {data.alternatives.length > 0 && (
         <>
-          <SubHead>Other readings</SubHead>
+          <SubHead>{t("views.otherReadings")}</SubHead>
           <ul className="list-disc pl-5.5 marker:text-accent">
             {data.alternatives.map((a, i) => <li key={i}><b>{a.pinyin}</b> — <T>{a.context}</T></li>)}
           </ul>
         </>
       )}
-      {data.taiwan && <Para><b>Taiwan:</b> <T>{data.taiwan}</T></Para>}
-      {data.erhua && <Para><b>Erhua:</b> <T>{data.erhua}</T></Para>}
-      <Para><b>Tips:</b> <T>{data.tips}</T></Para>
+      {data.taiwan && <Para><b>{t("views.taiwan")}</b> <T>{data.taiwan}</T></Para>}
+      {data.erhua && <Para><b>{t("views.erhua")}</b> <T>{data.erhua}</T></Para>}
+      <Para><b>{t("views.tips")}</b> <T>{data.tips}</T></Para>
     </>
   );
 }
@@ -273,11 +279,12 @@ export function ParaphrasesView({ data }: { data: Z["paraphrases"] }) {
 }
 
 export function BreakdownView({ data }: { data: E["breakdown"] }) {
+  const { t } = useTranslation();
   return (
     <>
       <div className="my-2 font-zh text-[32px]/[1.5] font-medium">
         <T>{data.sentence}</T>
-        <IconButton title="Analyse this sentence" onClick={() => navigate(data.sentence, "zh_text")}>↗</IconButton>
+        <IconButton title={t("common.analyseSentence")} onClick={() => navigate(data.sentence, "zh_text")}>↗</IconButton>
       </div>
       <WordCards words={data.words} />
       <Para><T>{data.explanation}</T></Para>
@@ -290,13 +297,14 @@ export function MistakesView({ data }: { data: G["mistakes"] }) {
 }
 
 export function CompareView({ data }: { data: G["compare"] }) {
+  const { t } = useTranslation();
   return (
     <>
       {data.comparisons.map((c, i) => (
         <Block key={i}>
           <Formula>
             <T>{c.pattern}</T>
-            <IconButton title="Open this grammar point" onClick={() => navigate(c.pattern, "grammar")}>↗</IconButton>
+            <IconButton title={t("common.openGrammarPoint")} onClick={() => navigate(c.pattern, "grammar")}>↗</IconButton>
           </Formula>
           <div><T>{c.difference}</T></div>
           <Example zh={c.example.zh} en={c.example.en} />
