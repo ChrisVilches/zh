@@ -64,11 +64,13 @@ While an entry is shown, every Chinese run in it goes through `<T>` (`web/src/co
 | Error types (`ErrorCode`, `ErrorParams`, `Problem`) | `server/src/errors.ts` | `import type`, in `web/src/types.ts` and `api.ts` |
 | Pinyin for running text (`readWords`) | `server/src/readings.ts` and `readingOverrides.ts` | real code, bundled by Vite into the web, so the tooltip and ruby pinyin match the server's tokenizer |
 | The bopomofo library and its types | `server/vendor/bopomofo` (a dependency of both packages), `server/src/bopomofo.d.ts` (in the web's `tsconfig.json`) | real code, a lazily loaded chunk for the Zhuyin dialog, so its explanations come from the same parse as the server's syllables and tone changes |
+| Re-parsing a readings row in context (`parseRow`) | `server/src/zhuyinContext.ts` | real code in the Zhuyin dialog, tested on the server (`zhuyinContext.test.ts`) |
 
 Rules that keep this working:
 - The web imports `schemas.ts` only as types. Importing it as a value would pull zod into the bundle; that's why `web/src/types.ts` keeps its own `KINDS` list.
 - `errors.ts` imports nothing, so the web can depend on its types.
 - `readings.ts` and `readingOverrides.ts` must stay runnable in a browser: no Node APIs, only `pinyin-pro`.
+- `zhuyinContext.ts` must stay runnable in a browser too: it imports only types, and gets the bopomofo library as a parameter.
 
 ## Technology
 

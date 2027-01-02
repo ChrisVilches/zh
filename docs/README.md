@@ -38,7 +38,8 @@ server/
   src/nlp.ts            jieba tokenization and segmentation, local word/char data
   src/readings.ts       pinyin for running text (shared with the web)
   src/readingOverrides.ts, readings.cases.ts   misreading fixes and their test cases
-  src/pronunciation.ts  syllables and tone changes of the readings section (bopomofo library)
+  src/pronunciation.ts  syllables, readings and tone changes of the readings section (bopomofo library)
+  src/zhuyinContext.ts  parseRow, the Zhuyin dialog's re-parse of a readings row (shared with the web)
   vendor/bopomofo/      the bopomofo library, a git submodule
   src/tts.ts            Soniox text-to-speech with a disk cache (data/tts/)
   src/errors.ts         error codes, AppError, RFC 9457 problems (types shared with the web)

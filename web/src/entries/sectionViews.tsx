@@ -1,5 +1,5 @@
 // Renderers for section payloads. Several kinds share the same section shapes.
-import { useRef, useState, type ReactNode } from "react";
+import { Fragment, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { navigate, openWord } from "../nav.ts";
 import type { Sections } from "../types.ts";
@@ -208,16 +208,31 @@ export function ReadingsView({ data }: { data: W["readings"] }) {
             <tr>{(["char", "pinyin", "tone", "initial", "final", "zhuyin"] as const).map((h) => <th key={h} className={th}>{t(`readings.${h}`)}</th>)}</tr>
           </thead>
           <tbody>
-            {data.syllables.map((s, i) => (
-              <tr key={i}>
-                <td className={cx(td, "font-zh text-[22px]")}><T>{s.char}</T></td>
-                <td className={cx(td, "font-semibold", TONE[s.tone])}>{s.pinyin}</td>
-                <td className={td}>{s.tone === 5 ? t("readings.neutral") : s.tone}</td>
-                <td className={td}>{s.initial || "∅"}</td>
-                <td className={td}>{s.final}</td>
-                <td className={cx(td, "font-zh whitespace-nowrap")}><ZhuyinButtons zhuyin={s.zhuyin} onPick={(sym) => open({ row: i, sym })} /></td>
-              </tr>
-            ))}
+            {data.syllables.map((s, i) => {
+              // A word with several readings (看 kān, kàn) gets a heading above each one's rows.
+              // citations is missing from a server older than this view: no headings then.
+              const citation = data.citations?.length > 1 && s.reading !== data.syllables[i - 1]?.reading && data.citations[s.reading];
+              return (
+                <Fragment key={i}>
+                  {citation && (
+                    <tr>
+                      <td colSpan={6} className={cx(td, "pt-3 text-sm")}>
+                        <b>{citation.pinyin}</b>
+                        {citation.gloss && <span className="text-muted"> · {citation.gloss}</span>}
+                      </td>
+                    </tr>
+                  )}
+                  <tr>
+                    <td className={cx(td, "font-zh text-[22px]")}><T>{s.char}</T></td>
+                    <td className={cx(td, "font-semibold", TONE[s.tone])}>{s.pinyin}</td>
+                    <td className={td}>{s.tone === 5 ? t("readings.neutral") : s.tone}</td>
+                    <td className={td}>{s.initial || "∅"}</td>
+                    <td className={td}>{s.final}</td>
+                    <td className={cx(td, "font-zh whitespace-nowrap")}><ZhuyinButtons zhuyin={s.zhuyin} onPick={(sym) => open({ row: i, sym })} /></td>
+                  </tr>
+                </Fragment>
+              );
+            })}
           </tbody>
         </table>
       </div>

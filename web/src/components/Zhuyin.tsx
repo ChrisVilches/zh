@@ -6,7 +6,8 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type Bopomofo from "bopomofo";
-import type { Note, Sound, SyllablePart, SyllableToken, Tone, ToneNote } from "bopomofo";
+import type { Note, Sound, SyllablePart, Tone, ToneNote } from "bopomofo";
+import { parseRow } from "../../../server/src/zhuyinContext.ts";
 import type { ReadingSyllable } from "../types.ts";
 import { cx, ErrorBox, Spinner, SubHead, TONE } from "./ui.tsx";
 
@@ -73,20 +74,6 @@ export function ZhuyinDetail({ rows, pick, onPick }: { rows: ReadingSyllable[]; 
   if (error) return <ErrorBox error={error} />;
   if (!lib) return <Spinner />;
   return <Detail lib={lib} rows={rows} pick={pick} onPick={onPick} />;
-}
-
-/** Parses the reading that row `row` belongs to, with its characters: the syllable's token, its index, and the reading's rows. */
-function parseRow(lib: Lib, rows: ReadingSyllable[], row: number) {
-  const group = rows.flatMap((s, i) => (s.reading === rows[row].reading ? [i] : []));
-  const chars = group.map((i) => rows[i].char);
-  const r = lib.parse(group.map((i) => rows[i].numbered).join(" "), {
-    tones: "required",
-    hanzi: chars.every(Boolean) ? chars.join("") : null,
-    region: "all",
-  });
-  const syllables = r.tokens.flatMap((t, i) => (t.type === "syllable" ? [i] : []));
-  const at = syllables[group.indexOf(row)];
-  return { r, at, token: r.tokens[at] as SyllableToken | undefined, group };
 }
 
 function Detail({ lib, rows, pick, onPick }: { lib: Lib; rows: ReadingSyllable[]; pick: ZhuyinPick; onPick: (p: ZhuyinPick) => void }) {

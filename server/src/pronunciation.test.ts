@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import type { z } from "zod";
 import { loadCedict } from "./cedict.ts";
-import { pronounce, pronunciation } from "./pronunciation.ts";
+import { pronounce, pronunciation, shortGloss } from "./pronunciation.ts";
 import { SECTIONS } from "./schemas.ts";
 
 const loaded = loadCedict() > 0;
@@ -46,7 +46,32 @@ describe("pronounce", () => {
   });
 });
 
+describe("citations", () => {
+  test("one per reading, with tone marks and its gloss, letters kept", () => {
+    assert.deepEqual(pronounce("看", ["kan1", "kan4"], ["to look after", null]).citations, [
+      { pinyin: "kān", gloss: "to look after" },
+      { pinyin: "kàn", gloss: null },
+    ]);
+    assert.equal(pronounce("AA制", ["A A zhi4"]).citations[0].pinyin, "A A zhì");
+  });
+
+  test("shortGloss", () => {
+    assert.equal(shortGloss(["to look after; to take care of", "to guard; to watch over"]), "to look after; to take care of");
+    assert.equal(shortGloss(["still", "still in progress", "still more"]), "still; still in progress");
+    assert.equal(shortGloss(["surname Zhang", "chief", "head"]), "chief; head");
+    assert.equal(shortGloss(["bank", "CL:家[jia1]"]), "bank");
+    assert.equal(shortGloss(["surname Kan"]), null);
+  });
+});
+
 describe("pronunciation", { skip: !loaded && "cedict.txt missing" }, () => {
+  test("看 has a citation with a gloss for each reading", () => {
+    const { citations, syllables } = pronunciation("看");
+    assert.deepEqual(new Set(citations.map((c) => c.pinyin)), new Set(["kān", "kàn"]));
+    assert.ok(citations.every((c) => c.gloss), JSON.stringify(citations));
+    assert.deepEqual(syllables.map((s) => citations[s.reading].pinyin), syllables.map((s) => s.pinyin));
+  });
+
   test("了 parses each CC-CEDICT reading", () => {
     const pinyins = pronunciation("了").syllables.map((s) => s.pinyin);
     assert.ok(pinyins.includes("le") && pinyins.includes("liǎo"), pinyins.join(" "));

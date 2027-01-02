@@ -198,6 +198,11 @@ const ReadingSyllable = z.object({
   reading: z.number().describe("Which citation reading it comes from, so the web can parse it again with its neighbours"),
 });
 
+const Citation = z.object({
+  pinyin: z.string().describe("A citation reading with tone marks (kān)"),
+  gloss: z.string().nullable().describe("A short CC-CEDICT gloss of that reading, null when CC-CEDICT lacks the word"),
+});
+
 const ToneChange = z.object({
   id: z.string().describe("The bopomofo library's note id (yi-sandhi, third-third...)"),
   syllables: z.array(z.string()).describe("The syllables it's about, as hanzi (pinyin when they don't pair up)"),
@@ -215,6 +220,7 @@ const ReadingsProse = z.object({
 // The response: the computed syllables and tone changes, then the prose.
 const Readings = z.object({
   syllables: z.array(ReadingSyllable),
+  citations: z.array(Citation).describe("Each citation reading, in the order of the syllables' `reading`"),
   tone_sandhi: z.array(ToneChange).describe("Tone changes that apply when speaking (一, 不, third tones); empty if none"),
   ...ReadingsProse.shape,
 });
@@ -299,6 +305,7 @@ type SectionSchema<D> = D extends { response: infer Z extends z.ZodType } ? Z : 
 export type Sections = { [K in Kind]: { [S in keyof (typeof SECTIONS)[K]]: z.infer<SectionSchema<(typeof SECTIONS)[K][S]>> } };
 export type ReadingSyllable = z.infer<typeof ReadingSyllable>;
 export type ToneChange = z.infer<typeof ToneChange>;
+export type Citation = z.infer<typeof Citation>;
 export type SectionName<K extends Kind> = keyof Sections[K] & string;
 
 export interface DictEntry {

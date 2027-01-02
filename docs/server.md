@@ -25,7 +25,8 @@
 | `src/readings.ts` | `readWords(text, words)`: pinyin for running text, with fixes on top of pinyin-pro. **Shared with the web**, so browser-safe only. See [features.md](features.md#reading-help). |
 | `src/readingOverrides.ts` | Phrases pinyin-pro misreads, with their pinyin, loaded with `customPinyin`. Shared with the web. |
 | `src/readings.cases.ts` | Phrases whose reading is easy to get wrong, with expected pinyin, for `readings.test.ts`. |
-| `src/pronunciation.ts` | The computed part of the *readings* section: `pronunciation(word)` parses each CC-CEDICT citation reading (`pinyinNumbered`) with the bopomofo library into the syllable rows (each with its numbered pinyin and the index of its reading, for the web's Zhuyin dialog) and the tone changes; `pronunciationFacts` words them for the prompt. See [features.md](features.md#the-readings-section). |
+| `src/pronunciation.ts` | The computed part of the *readings* section: `pronunciation(word)` parses each CC-CEDICT citation reading (`pinyinNumbered`) with the bopomofo library into the syllable rows (each with its numbered pinyin and the index of its reading, for the web's Zhuyin dialog), the readings with their `shortGloss` (the table's headings when there are several) and the tone changes; `pronunciationFacts` words them for the prompt. See [features.md](features.md#the-readings-section). |
+| `src/zhuyinContext.ts` | `parseRow`: parses a row of the readings table again with the rest of its reading, for the web's Zhuyin dialog. **Shared with the web**, so browser-safe only; it takes the library as a parameter. |
 | `src/bopomofo.d.ts` | Types for the parts of the bopomofo library zh uses, here and in the web's Zhuyin dialog (the web's `tsconfig.json` includes it). |
 | `vendor/bopomofo/` | The [bopomofo](https://github.com/ChrisVilches/bopomofo) library, a git submodule pinned to one commit, installed as the `bopomofo` package (`file:vendor/bopomofo`). Its API is in its `docs/api.md`. |
 | `src/tts.ts` | Soniox text-to-speech: `ttsEnabled`, `speech(text)`. Converts to simplified, ends the text with punctuation, adds the style tag, caches MP3s on disk. |
@@ -44,7 +45,7 @@
 - **Schemas are the prompt.** `.describe()` texts on zod fields are what the LLM reads about each field, so they're part of the prompt. Content the LLM writes (glosses, explanations, register…) is English and Chinese whatever the interface language is.
 - **Cache keys** are `CACHE_VERSION|classify|<q>`, `CACHE_VERSION|base|<kind>|<schema tag>|<query>` and `CACHE_VERSION|section|<kind>|<section>|<schema tag>|<query>`. The schema tag is a hash of the schema's JSON Schema, so changing a schema regenerates its entries by itself. Bump `CACHE_VERSION` after changing a prompt or the system prompt. Every key ends in `|<query>`, which is how `clearCache(query)` finds one query's entries.
 - **Sections** rebuild the base entry through `getEntry` (a cache hit in practice) and pass it to `sectionPrompt`, so a section agrees with the entry it extends.
-- **Computed sections.** For `readings` (word and hanzi), `/api/section` computes the syllables and tone changes with `pronunciation()`, gives them to the LLM as authoritative context (`pronunciationFacts`), asks it only for the prose (`ReadingsProse`: alternatives, Taiwan, erhua, tips) and answers with both merged (`Readings`). The computed fields are merged last, so the LLM can never replace them, and `pronunciation.test.ts` checks that the prose schema asks for none of them. Only the prose is cached; the computed part is rebuilt on every request.
+- **Computed sections.** For `readings` (word and hanzi), `/api/section` computes the syllables, the readings and the tone changes with `pronunciation()`, gives them to the LLM as authoritative context (`pronunciationFacts`), asks it only for the prose (`ReadingsProse`: alternatives, Taiwan, erhua, tips) and answers with both merged (`Readings`). The computed fields are merged last, so the LLM can never replace them, and `pronunciation.test.ts` checks that the prose schema asks for none of them. Only the prose is cached; the computed part is rebuilt on every request.
 
 ## Entry kinds
 
@@ -85,6 +86,7 @@ Changing the voice, speed or style changes the TTS cache key, so new clips are m
 - `cedict.test.ts`: traditional → simplified conversion (`toSimplified`); skipped without `data/cedict.txt`.
 - `errors.test.ts`: `toProblem` and the mapping of provider failures to codes.
 - `pronunciation.test.ts`: the computed tone changes (一天, 第一, 不是, 你好…) and syllable rows; the CC-CEDICT ones are skipped without `data/cedict.txt`.
+- `zhuyinContext.test.ts`: `parseRow` finds every row of the readings table (erhua, ü, letters, several readings) with its symbols and tone, and the notes that apply in context (你好, 一天, 第一, 不是, 知道), so the Zhuyin dialog never quietly loses them.
 - `readings.test.ts`: every case in `readings.cases.ts` with both segmenters (jieba, as the server uses, and `Intl.Segmenter`, as the web does). Cases with a `known` note are reported as TODOs without failing.
 
 Run `npm run setup` first so the dictionary tests don't skip.
