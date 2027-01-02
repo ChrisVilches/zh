@@ -2,8 +2,10 @@
 // `npm test -w server`.
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
+import type { z } from "zod";
 import { loadCedict } from "./cedict.ts";
 import { pronounce, pronunciation } from "./pronunciation.ts";
+import { SECTIONS } from "./schemas.ts";
 
 const loaded = loadCedict() > 0;
 
@@ -54,4 +56,14 @@ describe("pronunciation", { skip: !loaded && "cedict.txt missing" }, () => {
     assert.equal(p.syllables[0].pinyin, "yī");
     assert.deepEqual(p.tone_sandhi.map((c) => c.id), ["yi-sandhi"]);
   });
+});
+
+// The LLM's readings schema must not ask for a computed field: /api/section would throw its
+// answer away (the computed value is merged last), so it would only be wasted work.
+test("the LLM's readings schema has no computed field", () => {
+  const computed = Object.keys(pronounce("你好", ["ni3 hao3"]));
+  for (const kind of ["word", "hanzi"] as const) {
+    const fields = Object.keys((SECTIONS[kind].readings.schema as z.ZodObject).shape);
+    assert.deepEqual(fields.filter((f) => computed.includes(f)), [], kind);
+  }
 });

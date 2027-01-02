@@ -110,13 +110,14 @@ app.post("/api/section", async (req, res) => {
   if (!def) throw new AppError("bad_request", { detail: `Unknown section ${kind}/${section}.` });
   const entry = await getEntry(kind, query);
   // Readings: the syllables and tone changes are computed; the LLM writes only the prose, told the facts.
+  // The computed fields are spread last, so the LLM's answer can never replace them.
   const computed = section === "readings" ? pronunciation(query) : null;
   const data = await cached(
     `${CACHE_VERSION}|section|${kind}|${section}|${schemaTag(def.schema)}|${query}`,
     () => generate(def.schema, sectionPrompt(kind, query, def.instruction, entry.base, computed && pronunciationFacts(computed))),
     Boolean(refresh),
   );
-  res.json(computed ? { ...computed, ...(data as object) } : data);
+  res.json(computed ? { ...(data as object), ...computed } : data);
 });
 
 // Bookmarks: each change answers with the whole list, so the client can resync from it.
