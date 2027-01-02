@@ -129,20 +129,18 @@ function Context({ rows, parsed, pick, onPick }: { rows: ReadingSyllable[]; pars
   const mark = TONE_MARKS[(token.tone ?? 1) - 1];
   return (
     <div className="mt-2 rounded-lg bg-hover/60 p-3">
-      {parsed.group.length > 1 && (
-        <div className="mb-2.5 flex flex-wrap gap-1.5" aria-label={t("zhuyin.inReading")}>
-          {parsed.group.map((i) => (
-            <button
-              key={i}
-              className={cx(chip, "flex flex-col items-center leading-tight", i === pick.row ? chipOn : chipOff)}
-              onClick={() => i !== pick.row && onPick({ row: i, sym: pick.sym === null ? null : firstSym(rows[i]) })}
-            >
-              <span className="font-zh text-lg text-ink">{rows[i].char}</span>
-              <span className={cx("text-xs", TONE[rows[i].tone])}>{rows[i].pinyin}</span>
-            </button>
-          ))}
-        </div>
-      )}
+      <div className="mb-2.5 flex flex-wrap gap-1.5" aria-label={t("zhuyin.inReading")}>
+        {parsed.group.map((i) => (
+          <button
+            key={i}
+            className={cx(chip, "flex flex-col items-center leading-tight", i === pick.row ? chipOn : chipOff)}
+            onClick={() => i !== pick.row && onPick({ row: i, sym: pick.sym === null ? null : firstSym(rows[i]) })}
+          >
+            <span className="font-zh text-lg text-ink">{rows[i].char}</span>
+            <span className={cx("text-xs", TONE[rows[i].tone])}>{rows[i].pinyin}</span>
+          </button>
+        ))}
+      </div>
       <div className="flex flex-wrap items-center gap-1.5">
         {token.parts.map((p) => (
           <button key={p.sym} className={cx(chip, "text-sm", pick.sym === p.sym ? chipOn : chipOff)} onClick={() => onPick({ row: pick.row, sym: p.sym })}>
