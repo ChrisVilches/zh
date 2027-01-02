@@ -149,7 +149,6 @@
     "toneTitle": "Tone {{tone}}",
     "neutralTitle": "Neutral tone",
     "inReading": "Syllables of this reading",
-    "inSyllable": "In {{syllable}}:",
     "role": {
       "initial": "initial",
       "medial": "medial",

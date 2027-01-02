@@ -144,7 +144,6 @@ function Context({ rows, parsed, pick, onPick }: { rows: ReadingSyllable[]; pars
         </div>
       )}
       <div className="flex flex-wrap items-center gap-1.5">
-        <span className="mr-1 text-sm text-muted">{t("zhuyin.inSyllable", { syllable: `${token.hanzi ?? ""} ${token.pinyin}`.trim() })}</span>
         {token.parts.map((p) => (
           <button key={p.sym} className={cx(chip, "text-sm", pick.sym === p.sym ? chipOn : chipOff)} onClick={() => onPick({ row: pick.row, sym: p.sym })}>
             <span className="font-zh text-base">{p.sym}</span> <span className="text-xs text-muted">{t(`zhuyin.role.${p.role}`)}</span>

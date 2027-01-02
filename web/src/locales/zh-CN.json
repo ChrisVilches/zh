@@ -149,7 +149,6 @@
     "toneTitle": "第{{tone}}声",
     "neutralTitle": "轻声",
     "inReading": "这个读音的音节",
-    "inSyllable": "在 {{syllable}} 里：",
     "role": {
       "initial": "声母",
       "medial": "介音",
