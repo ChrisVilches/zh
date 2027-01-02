@@ -93,12 +93,16 @@ function Detail({ lib, rows, pick, onPick }: { lib: Lib; rows: ReadingSyllable[]
   const { t } = useTranslation();
   const parsed = useMemo(() => (pick.row === null ? null : parseRow(lib, rows, pick.row)), [lib, rows, pick.row]);
 
+  // A symbol the parse doesn't give (say, rows from a server older than this view, with no
+  // pinyin to parse) is explained on its own, without its context.
   let body: ReactNode;
   if (pick.sym === null) {
-    const tone = parsed?.r.tones.find((x) => x.tone === parsed.token?.tone);
+    const tone =
+      parsed?.r.tones.find((x) => x.tone === parsed.token?.tone) ??
+      (pick.row === null ? undefined : lib.tones({ region: "all" }).find((x) => x.tone === rows[pick.row!].tone));
     body = tone ? <ToneDetail tone={tone} at={parsed?.at} /> : null;
   } else {
-    const sound = parsed ? parsed.r.sounds.find((s) => s.sym === pick.sym) : lib.sound(pick.sym, { region: "all" });
+    const sound = parsed?.r.sounds.find((s) => s.sym === pick.sym) ?? lib.sound(pick.sym, { region: "all" });
     body = sound ? (
       <SoundDetail lib={lib} sound={sound} at={parsed?.at} role={parsed?.token?.parts.find((p) => p.sym === pick.sym)?.role} onPick={(sym) => onPick({ row: null, sym })} />
     ) : (
