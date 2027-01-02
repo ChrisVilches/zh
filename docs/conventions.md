@@ -33,7 +33,7 @@ It stays as it is, in every language:
 - **Keys are semantic, not English:** `settings.pinyin.title`, not `Pinyin`. They're nested by area:
   - `common` holds words reused across areas (Retry, Close, Look up…).
   - `kind` holds the entry types.
-  - Each screen or component has its own area: `topBar`, `home`, `entry`, `word`, `hanzi`, `zhText`, `enText`, `grammar`, `question`, `views`, `readings`, `scripts`, `tooltip`, `selection`, `copy`, `speak`, `settings`.
+  - Each screen or component has its own area: `topBar`, `home`, `entry`, `word`, `hanzi`, `zhText`, `enText`, `grammar`, `question`, `views`, `readings`, `zhuyin`, `scripts`, `tooltip`, `selection`, `copy`, `speak`, `settings`.
   - Other blocks: `sections.<kind>.<name>` for the lazily loaded sections, and `errors.<code>` for errors (see below).
 - **Values:** use `{{name}}` placeholders for values, as in `t("footer.generatedBy", { model })`. Don't concatenate translated fragments where word order could differ between languages.
 - **Markup inside a sentence:** use `<Trans i18nKey="…" components={{ b: <span className="text-ink" />, links: <ExtensionLinks /> }} />`, with `<b>…</b>` or `<links/>` in the message.

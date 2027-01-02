@@ -25,8 +25,8 @@
 | `src/readings.ts` | `readWords(text, words)`: pinyin for running text, with fixes on top of pinyin-pro. **Shared with the web**, so browser-safe only. See [features.md](features.md#reading-help). |
 | `src/readingOverrides.ts` | Phrases pinyin-pro misreads, with their pinyin, loaded with `customPinyin`. Shared with the web. |
 | `src/readings.cases.ts` | Phrases whose reading is easy to get wrong, with expected pinyin, for `readings.test.ts`. |
-| `src/pronunciation.ts` | The computed part of the *readings* section: `pronunciation(word)` parses each CC-CEDICT citation reading (`pinyinNumbered`) with the bopomofo library into the syllable rows and the tone changes; `pronunciationFacts` words them for the prompt. See [features.md](features.md#the-readings-section). |
-| `src/bopomofo.d.ts` | Types for the parts of the bopomofo library zh uses. |
+| `src/pronunciation.ts` | The computed part of the *readings* section: `pronunciation(word)` parses each CC-CEDICT citation reading (`pinyinNumbered`) with the bopomofo library into the syllable rows (each with its numbered pinyin and the index of its reading, for the web's Zhuyin dialog) and the tone changes; `pronunciationFacts` words them for the prompt. See [features.md](features.md#the-readings-section). |
+| `src/bopomofo.d.ts` | Types for the parts of the bopomofo library zh uses, here and in the web's Zhuyin dialog (the web's `tsconfig.json` includes it). |
 | `vendor/bopomofo/` | The [bopomofo](https://github.com/ChrisVilches/bopomofo) library, a git submodule pinned to one commit, installed as the `bopomofo` package (`file:vendor/bopomofo`). Its API is in its `docs/api.md`. |
 | `src/tts.ts` | Soniox text-to-speech: `ttsEnabled`, `speech(text)`. Converts to simplified, ends the text with punctuation, adds the style tag, caches MP3s on disk. |
 | `src/errors.ts` | `ErrorParams`, `STATUS`, `AppError`, `Problem`, `toProblem`. Imports nothing (the web imports its types). See [conventions.md](conventions.md#api-errors). |

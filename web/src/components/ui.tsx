@@ -10,6 +10,9 @@ import { errorDetail, errorMessage } from "../i18n.ts";
 /** Joins the truthy class names. */
 export const cx = (...classes: (string | false | null | undefined)[]) => classes.filter(Boolean).join(" ");
 
+// Tone colors (TONE[tone], 5 for neutral) as literal class names so Tailwind's scanner sees them.
+export const TONE = ["", "text-tone-1", "text-tone-2", "text-tone-3", "text-tone-4", "text-tone-5"];
+
 /** Whether a query is long enough to render at a smaller heading size (a Han or full-width char counts double). */
 export const isLongQuery = (q: string) =>
   [...q].reduce((n, c) => n + (/[\p{Script=Han}　-〿＀-￯]/u.test(c) ? 2 : 1), 0) > 40;

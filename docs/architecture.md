@@ -15,7 +15,7 @@ browser ──► web (React SPA, Vite) ──/api──► server (Express 5) �
 - **One server, one user.** There are no accounts: bookmarks are global to the server, and it's meant to sit behind a reverse proxy with basic auth when exposed. Settings and recent searches are per browser.
 - **The server does everything that needs data or secrets:** the LLM, the dictionaries, the tokenizer, TTS, storage. The web never talks to a third party except Google Fonts.
 - **The web is a static SPA.** It holds no server-side rendering; all state is in the URL, in memory and in `localStorage`. See [web.md](web.md).
-- **The packages share TypeScript, not a runtime.** The web imports the server's types with `import type`, and one module (`server/src/readings.ts`) as code. See [Shared code](#shared-code) and [web-server.md](web-server.md).
+- **The packages share TypeScript, not a runtime.** The web imports the server's types with `import type`, and one module (`server/src/readings.ts`) and the bopomofo library as code. See [Shared code](#shared-code) and [web-server.md](web-server.md).
 
 ## How a query becomes an entry
 
@@ -63,6 +63,7 @@ While an entry is shown, every Chinese run in it goes through `<T>` (`web/src/co
 | Entry and section types (`Entry`, `Kind`, `Sections`, `Token`, `ScriptRow`…) | `server/src/schemas.ts` | `import type`, re-exported from `web/src/types.ts` |
 | Error types (`ErrorCode`, `ErrorParams`, `Problem`) | `server/src/errors.ts` | `import type`, in `web/src/types.ts` and `api.ts` |
 | Pinyin for running text (`readWords`) | `server/src/readings.ts` and `readingOverrides.ts` | real code, bundled by Vite into the web, so the tooltip and ruby pinyin match the server's tokenizer |
+| The bopomofo library and its types | `server/vendor/bopomofo` (a dependency of both packages), `server/src/bopomofo.d.ts` (in the web's `tsconfig.json`) | real code, a lazily loaded chunk for the Zhuyin dialog, so its explanations come from the same parse as the server's syllables and tone changes |
 
 Rules that keep this working:
 - The web imports `schemas.ts` only as types. Importing it as a value would pull zod into the bundle; that's why `web/src/types.ts` keeps its own `KINDS` list.
@@ -78,7 +79,7 @@ Rules that keep this working:
 | storage | `node:sqlite` (`DatabaseSync`) | `localStorage` |
 | LLM | `openai` SDK against any OpenAI-compatible endpoint | — |
 | validation | zod 4 (also generates the JSON Schemas in prompts) | — |
-| Chinese | `@node-rs/jieba`, `pinyin-pro`, `bopomofo` (git submodule), CC-CEDICT, KANJIDIC2, `kyujitai` | `Intl.Segmenter`, `pinyin-pro` via `readings.ts` |
+| Chinese | `@node-rs/jieba`, `pinyin-pro`, `bopomofo` (git submodule), CC-CEDICT, KANJIDIC2, `kyujitai` | `Intl.Segmenter`, `pinyin-pro` via `readings.ts`, `bopomofo` (Zhuyin dialog) |
 | TTS | `@soniox/node` | `<audio>` |
 | i18n | — (codes only) | i18next, react-i18next |
 | tests | `node --test` via `tsx --test src/*.test.ts` | typecheck only |

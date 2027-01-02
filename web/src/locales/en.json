@@ -8,7 +8,8 @@
     "generating": "Generating…",
     "lookUp": "Look up",
     "analyseSentence": "Analyse this sentence",
-    "openGrammarPoint": "Open this grammar point"
+    "openGrammarPoint": "Open this grammar point",
+    "back": "Back"
   },
   "kind": {
     "auto": "Auto",
@@ -140,6 +141,45 @@
     "neutral": "neutral",
     "computed": "From the dictionary (CC-CEDICT and the bopomofo library): the same every time",
     "generated": "Written by AI: may contain mistakes"
+  },
+  "zhuyin": {
+    "explainSound": "Explain {{sym}}",
+    "explainTone": "Explain the tone",
+    "soundTitle": "Zhuyin {{sym}}",
+    "toneTitle": "Tone {{tone}}",
+    "neutralTitle": "Neutral tone",
+    "inReading": "Syllables of this reading",
+    "inSyllable": "In {{syllable}}:",
+    "role": {
+      "initial": "initial",
+      "medial": "medial",
+      "final": "final",
+      "erhua": "erhua",
+      "tone": "tone"
+    },
+    "category": {
+      "initial": "Initial",
+      "medial": "Medial",
+      "final": "Final"
+    },
+    "asRole": "the {{role}} here",
+    "spelled": "spelled {{spellings}} in pinyin",
+    "here": "Watch out here",
+    "howToSay": "How to say it",
+    "english": "Compared with English",
+    "differs": "How it differs:",
+    "confuse": "Easily confused with",
+    "example": "Example",
+    "origin": "Where the symbol comes from",
+    "moreNotes": "More notes",
+    "toneChange": "tone change",
+    "region": {
+      "mainland": "Mainland",
+      "taiwan": "Taiwan"
+    },
+    "pitch": "pitch {{pitch}}",
+    "unwritten": "Zhuyin leaves the first tone unmarked",
+    "nonStandard": "{{sym}} isn't one of the 37 standard Zhuyin symbols: it's only used in interjections such as 嗯 and 哼."
   },
   "scripts": {
     "title": "Traditional & Japanese 繁體・日本",

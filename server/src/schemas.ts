@@ -194,6 +194,8 @@ const ReadingSyllable = z.object({
   initial: z.string(),
   final: z.string(),
   zhuyin: z.string(),
+  numbered: z.string().describe("The pinyin with a tone number (yi1)"),
+  reading: z.number().describe("Which citation reading it comes from, so the web can parse it again with its neighbours"),
 });
 
 const ToneChange = z.object({

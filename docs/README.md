@@ -55,5 +55,5 @@ web/
   src/i18n.ts           i18next setup, locales, error messages
   src/locales/*.json    interface text
   src/entries/          one view per entry kind, one view per section
-  src/components/       <T> and tooltip, selection popover, settings, scripts card, UI primitives
+  src/components/       <T> and tooltip, dialog, selection popover, settings, Zhuyin explanations, scripts card, UI primitives
 ```

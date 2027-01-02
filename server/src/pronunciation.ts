@@ -27,7 +27,7 @@ export function citationReadings(word: string): string[] {
 export function pronounce(hanzi: string, readings: string[]): Pronunciation {
   const syllables: ReadingSyllable[] = [];
   const changes = new Map<string, ToneChange>();
-  for (const reading of readings) {
+  for (const [index, reading] of readings.entries()) {
     const r = Bopomofo.parse(reading, { tones: "required", hanzi, region: "mainland" });
     for (const t of r.tokens) {
       if (t.type !== "syllable") continue;
@@ -38,6 +38,8 @@ export function pronounce(hanzi: string, readings: string[]): Pronunciation {
         initial: t.pinyinInitial ?? "",
         final: t.pinyinFinal ?? "",
         zhuyin: t.zhuyin,
+        numbered: t.numbered,
+        reading: index,
       });
     }
     for (const note of r.tones.flatMap((t) => t.notes)) {

@@ -26,11 +26,13 @@ All interface text comes from `src/locales/*.json`. Read [conventions.md](conven
 | `src/components/Zh.tsx` | `<T>`, which renders any text with interactive Chinese words; `<Ruby>`; the global word `<Tooltip>`. See [Rendering Chinese](#rendering-chinese). |
 | `src/components/SelectionPopover.tsx` | The bar over selected text: Look up (classified by the server), then Word, Sentence, EN→ZH and Ask, which `navigate` with the kind forced to `word`, `zh_text`, `en_text` and `question`. Docked at the bottom on touch. |
 | `src/components/floating.ts` | Positioning for the tooltip and popover (`useFloating`: above the anchor, flipped below, clamped to the viewport; or docked), and `pressedByTouch`, which remembers the last pointer type. |
-| `src/components/SettingsDialog.tsx` | The settings `<dialog>`: language, pinyin, tooltips, selection bar, ShangHover status. `ExtensionLinks`. |
+| `src/components/Dialog.tsx` | `Dialog`: the modal `<dialog>` shell (title, close button, backdrop press to close, fade), opened with `ref.current.showModal()`. The page behind it is inert, so the word tooltip can't show inside: Chinese in a dialog is plain text. |
+| `src/components/SettingsDialog.tsx` | The settings `Dialog`: language, pinyin, tooltips, selection bar, ShangHover status. `ExtensionLinks`. |
+| `src/components/Zhuyin.tsx` | The Zhuyin explanations of the *readings* section: `ZhuyinButtons` (one button per symbol in the table), `ZhuyinTitle` and `ZhuyinDetail`, the contents of the `Dialog` that `ReadingsView` opens. Loads the bopomofo library on first use. See [features.md](features.md#the-readings-section). |
 | `src/components/Scripts.tsx` | The simplified/traditional/Japanese line (`ScriptLine`) and the Japanese comparison card (`JapaneseCard`) with KANJIDIC2 readings. |
 | `src/components/SpeakButton.tsx` | 🔊: plays `/api/tts`, one clip at a time across the page. |
 | `src/components/CopyButton.tsx` | Copies text to the clipboard. |
-| `src/components/ui.tsx` | Shared primitives: `cx`, `Card`, `Badge(s)`, `Pos`, `Pill` (a link to an entry), `WordChip`, `Example`, `Formula`, `Toggle`, `IconButton`, `Markdown` (the light Markdown the LLM writes), `Spinner`, `Dot`, `ErrorBox`, `Section`, `Sections`. They take ready-made strings; callers translate. |
+| `src/components/ui.tsx` | Shared primitives: `cx`, `TONE` (tone color classes), `Card`, `Badge(s)`, `Pos`, `Pill` (a link to an entry), `WordChip`, `Example`, `Formula`, `Toggle`, `IconButton`, `Markdown` (the light Markdown the LLM writes), `Spinner`, `Dot`, `ErrorBox`, `Section`, `Sections`. They take ready-made strings; callers translate. |
 
 ## Routing and navigation
 

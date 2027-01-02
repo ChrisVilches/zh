@@ -1,19 +1,18 @@
 // Renderers for section payloads. Several kinds share the same section shapes.
-import type { ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { navigate, openWord } from "../nav.ts";
 import type { Sections } from "../types.ts";
-import { Block, Chips, cx, Example, Formula, IconButton, Pos, sep, SubHead, tile, tileBase, tileGl, tilePy, WordChip } from "../components/ui.tsx";
+import { Dialog } from "../components/Dialog.tsx";
+import { Block, Chips, cx, Example, Formula, IconButton, Pos, sep, SubHead, tile, tileBase, tileGl, tilePy, TONE, WordChip } from "../components/ui.tsx";
 import { T } from "../components/Zh.tsx";
+import { ZhuyinButtons, ZhuyinDetail, ZhuyinTitle, type ZhuyinPick } from "../components/Zhuyin.tsx";
 
 type W = Sections["word"];
 type H = Sections["hanzi"];
 type Z = Sections["zh_text"];
 type E = Sections["en_text"];
 type G = Sections["grammar"];
-
-// Tone colors as literal class names so Tailwind's scanner sees them.
-const TONE = ["", "text-tone-1", "text-tone-2", "text-tone-3", "text-tone-4", "text-tone-5"];
 
 /** A word (or phrase) on the left, an explanation on the right; stacked on phones. */
 function Rows({ children }: { children: ReactNode }) {
@@ -188,6 +187,18 @@ const origin = "text-xs text-muted italic";
 // LLM's. Each part is labelled so the reader knows which to trust.
 export function ReadingsView({ data }: { data: W["readings"] }) {
   const { t } = useTranslation();
+  const dialog = useRef<HTMLDialogElement>(null);
+  // The symbols opened in the dialog, the one shown last; Back pops it.
+  const [picks, setPicks] = useState<ZhuyinPick[]>([]);
+  const pick = picks.at(-1);
+  const show = (next: ZhuyinPick[]) => {
+    setPicks(next);
+    dialog.current?.querySelector("[data-dialog-body]")?.scrollTo(0, 0);
+  };
+  const open = (p: ZhuyinPick) => {
+    show([p]);
+    dialog.current?.showModal();
+  };
   return (
     <>
       <p className={cx(origin, "mt-3")}>{t("readings.computed")}</p>
@@ -204,7 +215,7 @@ export function ReadingsView({ data }: { data: W["readings"] }) {
                 <td className={td}>{s.tone === 5 ? t("readings.neutral") : s.tone}</td>
                 <td className={td}>{s.initial || "∅"}</td>
                 <td className={td}>{s.final}</td>
-                <td className={td}>{s.zhuyin}</td>
+                <td className={cx(td, "font-zh whitespace-nowrap")}><ZhuyinButtons zhuyin={s.zhuyin} onPick={(sym) => open({ row: i, sym })} /></td>
               </tr>
             ))}
           </tbody>
@@ -230,6 +241,14 @@ export function ReadingsView({ data }: { data: W["readings"] }) {
       {data.taiwan && <Para><b>{t("views.taiwan")}</b> <T>{data.taiwan}</T></Para>}
       {data.erhua && <Para><b>{t("views.erhua")}</b> <T>{data.erhua}</T></Para>}
       <Para><b>{t("views.tips")}</b> <T>{data.tips}</T></Para>
+      <Dialog ref={dialog} title={pick && <ZhuyinTitle pick={pick} rows={data.syllables} />}>
+        {picks.length > 1 && (
+          <button className="mt-2 text-sm text-accent hover:underline" onClick={() => show(picks.slice(0, -1))}>
+            ← {t("common.back")}
+          </button>
+        )}
+        {pick && <ZhuyinDetail rows={data.syllables} pick={pick} onPick={(p) => show([...picks, p])} />}
+      </Dialog>
     </>
   );
 }

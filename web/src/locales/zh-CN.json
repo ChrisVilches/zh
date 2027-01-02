@@ -8,7 +8,8 @@
     "generating": "生成中…",
     "lookUp": "查询",
     "analyseSentence": "分析这个句子",
-    "openGrammarPoint": "打开这个语法点"
+    "openGrammarPoint": "打开这个语法点",
+    "back": "返回"
   },
   "kind": {
     "auto": "自动",
@@ -140,6 +141,45 @@
     "neutral": "轻声",
     "computed": "来自词典（CC-CEDICT 和 bopomofo 库）：每次结果相同",
     "generated": "AI 生成：可能有错误"
+  },
+  "zhuyin": {
+    "explainSound": "讲解 {{sym}}",
+    "explainTone": "讲解声调",
+    "soundTitle": "注音 {{sym}}",
+    "toneTitle": "第{{tone}}声",
+    "neutralTitle": "轻声",
+    "inReading": "这个读音的音节",
+    "inSyllable": "在 {{syllable}} 里：",
+    "role": {
+      "initial": "声母",
+      "medial": "介音",
+      "final": "韵母",
+      "erhua": "儿化",
+      "tone": "声调"
+    },
+    "category": {
+      "initial": "声母",
+      "medial": "介音",
+      "final": "韵母"
+    },
+    "asRole": "这里作{{role}}",
+    "spelled": "拼音写作 {{spellings}}",
+    "here": "这里要注意",
+    "howToSay": "怎么发音",
+    "english": "和英语比较",
+    "differs": "和英语的不同：",
+    "confuse": "容易混淆的音",
+    "example": "例词",
+    "origin": "符号的来源",
+    "moreNotes": "其他注意事项",
+    "toneChange": "变调",
+    "region": {
+      "mainland": "大陆",
+      "taiwan": "台湾"
+    },
+    "pitch": "调值 {{pitch}}",
+    "unwritten": "注音不标第一声",
+    "nonStandard": "{{sym}} 不是 37 个标准注音符号之一，只出现在嗯、哼这类叹词里。"
   },
   "scripts": {
     "title": "繁体与日文",

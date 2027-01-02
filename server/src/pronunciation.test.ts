@@ -30,7 +30,7 @@ describe("pronounce", () => {
 
   test("the reading is not rewritten", () => {
     const [yi] = pronounce("一天", ["yi1 tian1"]).syllables;
-    assert.deepEqual(yi, { char: "一", pinyin: "yī", tone: 1, initial: "", final: "yi", zhuyin: "ㄧ" });
+    assert.deepEqual(yi, { char: "一", pinyin: "yī", tone: 1, initial: "", final: "yi", zhuyin: "ㄧ", numbered: "yi1", reading: 0 });
   });
 
   test("letters in a CC-CEDICT reading aren't syllables", () => {
@@ -41,6 +41,7 @@ describe("pronounce", () => {
   test("several readings give every syllable and merge the tone changes", () => {
     const p = pronounce("一", ["yi1", "yi1"]);
     assert.deepEqual(p.syllables.map((s) => s.pinyin), ["yī", "yī"]);
+    assert.deepEqual(p.syllables.map((s) => s.reading), [0, 1]);
     assert.equal(p.tone_sandhi.length, 1);
   });
 });
