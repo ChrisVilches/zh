@@ -53,6 +53,7 @@ The *readings* section of `word` and `hanzi` entries has a table of syllables (c
 - **Tone changes** are the library's notes marked as a tone change (`sandhi`) that apply here: a third tone before another (你好), 一 and 不 from the next syllable, runs of third tones, a third tone before a neutral one. Each names the syllables it's about. The half third (好吃) isn't one, since almost every third tone is said that way before another syllable.
 - **Readings are never rewritten:** 一天 stays *yī tiān* in the table, and its note says it's said *yì*. Some changes can't be decided from the pinyin (which third tones change in a run of three or more, a third tone before a neutral one such as 小姐, 一 in dates such as 一月), so those notes give both possibilities.
 - **The LLM writes the rest** (other readings and when they apply, the Taiwan reading, erhua, tips), and is given the computed syllables and tone changes as authoritative, so the tips don't contradict them.
+- **Labelled in the page:** `ReadingsView` puts "From the dictionary…" above the table and the tone changes and "Written by AI…" (after a rule) above the prose (`readings.computed` and `readings.generated` in the locales), so the reader knows which part is computed the same way every time and which the LLM wrote.
 
 ## The ShangHover extension
 

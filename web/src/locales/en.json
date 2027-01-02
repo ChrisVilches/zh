@@ -137,7 +137,9 @@
     "initial": "Initial",
     "final": "Final",
     "zhuyin": "Zhuyin",
-    "neutral": "neutral"
+    "neutral": "neutral",
+    "computed": "From the dictionary (CC-CEDICT and the bopomofo library): the same every time",
+    "generated": "Written by AI: may contain mistakes"
   },
   "scripts": {
     "title": "Traditional & Japanese 繁體・日本",

@@ -182,13 +182,17 @@ export function UsageView({ data }: { data: W["usage"] }) {
 
 const th = "border-b border-line px-2.5 py-1 text-left text-xs font-semibold text-muted";
 const td = "border-b border-line px-2.5 py-1";
+const origin = "text-xs text-muted italic";
 
+// The table and the tone changes are computed on the server (pronunciation.ts); the rest is the
+// LLM's. Each part is labelled so the reader knows which to trust.
 export function ReadingsView({ data }: { data: W["readings"] }) {
   const { t } = useTranslation();
   return (
     <>
+      <p className={cx(origin, "mt-3")}>{t("readings.computed")}</p>
       <div className="overflow-x-auto">
-        <table className="mt-3 mb-2.5 w-full">
+        <table className="mt-1.5 mb-2.5 w-full">
           <thead>
             <tr>{(["char", "pinyin", "tone", "initial", "final", "zhuyin"] as const).map((h) => <th key={h} className={th}>{t(`readings.${h}`)}</th>)}</tr>
           </thead>
@@ -214,6 +218,7 @@ export function ReadingsView({ data }: { data: W["readings"] }) {
           </ul>
         </>
       )}
+      <p className={cx(origin, "mt-4 border-t border-line pt-3")}>{t("readings.generated")}</p>
       {data.alternatives.length > 0 && (
         <>
           <SubHead>{t("views.otherReadings")}</SubHead>

@@ -137,7 +137,9 @@
     "initial": "声母",
     "final": "韵母",
     "zhuyin": "注音",
-    "neutral": "轻声"
+    "neutral": "轻声",
+    "computed": "来自词典（CC-CEDICT 和 bopomofo 库）：每次结果相同",
+    "generated": "AI 生成：可能有错误"
   },
   "scripts": {
     "title": "繁体与日文",
