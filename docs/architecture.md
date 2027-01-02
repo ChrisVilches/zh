@@ -29,7 +29,7 @@ browser ──► web (React SPA, Vite) ──/api──► server (Express 5) �
 5. **Base struct** (`getEntry`): the LLM fills the kind's base schema (`BASES[kind]`) through `generate()` (`server/src/llm.ts`): JSON mode, the JSON Schema in the prompt, zod validation, and the validation error sent back for up to 3 attempts. Cached.
 6. **Script rows** for `word` and `hanzi`: simplified, traditional and Japanese spellings from CC-CEDICT, the kyūjitai→shinjitai table and KANJIDIC2 (`server/src/japanese.ts`).
 7. **The response** is an `Entry`: `{ kind, query, local, base }`. The web stores it in its client cache, replaces the URL with the resolved kind and query (`replaceRoute`, no new history step) so back/forward return to the same view, and renders the kind's view from `web/src/entries/entries.tsx`.
-8. **Sections**, one request each, when the user opens one or has pinned it: `POST /api/section {kind, query, section}`. The server rebuilds (from cache) the base entry, then asks the LLM for `SECTIONS[kind][section]` with the base entry as context. Cached.
+8. **Sections**, one request each, when the user opens one or has pinned it: `POST /api/section {kind, query, section}`. The server rebuilds (from cache) the base entry, then asks the LLM for `SECTIONS[kind][section]` with the base entry as context. Cached. The *readings* section is partly computed: the syllables and tone changes come from the bopomofo library (`server/src/pronunciation.ts`), are given to the LLM as context, and are merged with its prose in the response.
 
 While an entry is shown, every Chinese run in it goes through `<T>` (`web/src/components/Zh.tsx`), which segments it into clickable words with pinyin, fetching `/api/gloss` for tooltips and `/api/segment` when the browser can't segment Chinese. See [features.md](features.md#reading-help).
 
@@ -78,7 +78,7 @@ Rules that keep this working:
 | storage | `node:sqlite` (`DatabaseSync`) | `localStorage` |
 | LLM | `openai` SDK against any OpenAI-compatible endpoint | — |
 | validation | zod 4 (also generates the JSON Schemas in prompts) | — |
-| Chinese | `@node-rs/jieba`, `pinyin-pro`, CC-CEDICT, KANJIDIC2, `kyujitai` | `Intl.Segmenter`, `pinyin-pro` via `readings.ts` |
+| Chinese | `@node-rs/jieba`, `pinyin-pro`, `bopomofo` (git submodule), CC-CEDICT, KANJIDIC2, `kyujitai` | `Intl.Segmenter`, `pinyin-pro` via `readings.ts` |
 | TTS | `@soniox/node` | `<audio>` |
 | i18n | — (codes only) | i18next, react-i18next |
 | tests | `node --test` via `tsx --test src/*.test.ts` | typecheck only |

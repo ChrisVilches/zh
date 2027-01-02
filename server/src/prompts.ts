@@ -50,12 +50,12 @@ export function basePrompt(kind: Kind, query: string, local: Local): string {
   return `${BASE_INSTRUCTIONS[kind]}\n\nQuery: ${JSON.stringify(query)}${localContext(local)}`;
 }
 
-export function sectionPrompt(kind: Kind, query: string, instruction: string, base: unknown): string {
+export function sectionPrompt(kind: Kind, query: string, instruction: string, base: unknown, facts?: string | null): string {
   return `The learner is studying this ${kind.replace("_", " ")} entry and wants more detail.
 ${instruction}
 
 Query: ${JSON.stringify(query)}
 
 Existing entry (for consistency; don't repeat it verbatim):
-${JSON.stringify(base)}`;
+${JSON.stringify(base)}${facts ? `\n\n${facts}` : ""}`;
 }

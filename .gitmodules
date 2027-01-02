@@ -1,0 +1,3 @@
+[submodule "server/vendor/bopomofo"]
+	path = server/vendor/bopomofo
+	url = https://github.com/ChrisVilches/bopomofo.git

@@ -1,6 +1,6 @@
 # zh documentation
 
-zh is a Chinese study prompt. You type anything (a word, a character, a sentence, English, a grammar pattern or a free question) and it builds a study entry for it. An LLM writes the entry, and local dictionaries (CC-CEDICT, KANJIDIC2), a tokenizer (jieba) and a pinyin library (pinyin-pro) add data that needs no LLM. The learner it's written for speaks English, studies Mandarin and knows some Japanese.
+zh is a Chinese study prompt. You type anything (a word, a character, a sentence, English, a grammar pattern or a free question) and it builds a study entry for it. An LLM writes the entry, and local dictionaries (CC-CEDICT, KANJIDIC2), a tokenizer (jieba), a pinyin library (pinyin-pro) and a Zhuyin library (bopomofo) add data that needs no LLM. The learner it's written for speaks English, studies Mandarin and knows some Japanese.
 
 The repository is an npm workspace with two packages:
 
@@ -38,6 +38,8 @@ server/
   src/nlp.ts            jieba tokenization and segmentation, local word/char data
   src/readings.ts       pinyin for running text (shared with the web)
   src/readingOverrides.ts, readings.cases.ts   misreading fixes and their test cases
+  src/pronunciation.ts  syllables and tone changes of the readings section (bopomofo library)
+  vendor/bopomofo/      the bopomofo library, a git submodule
   src/tts.ts            Soniox text-to-speech with a disk cache (data/tts/)
   src/errors.ts         error codes, AppError, RFC 9457 problems (types shared with the web)
   scripts/              fetch-data.sh (dictionaries), clear-cache.ts

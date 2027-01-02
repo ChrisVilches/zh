@@ -187,22 +187,34 @@ const Usage = z.object({
   common_mistakes: z.array(z.object({ wrong: z.string(), right: z.string(), why: z.string() })),
 });
 
-const Readings = z.object({
-  syllables: z.array(
-    z.object({
-      char: z.string(),
-      pinyin: z.string(),
-      tone: z.number().describe("1-4, 5 for neutral"),
-      initial: z.string(),
-      final: z.string(),
-      zhuyin: z.string(),
-    }),
-  ),
-  tone_sandhi: z.string().describe("Tone changes that apply when speaking (e.g. 一/不/third-tone); empty if none"),
+const ReadingSyllable = z.object({
+  char: z.string(),
+  pinyin: z.string(),
+  tone: z.number().describe("1-4, 5 for neutral"),
+  initial: z.string(),
+  final: z.string(),
+  zhuyin: z.string(),
+});
+
+const ToneChange = z.object({
+  id: z.string().describe("The bopomofo library's note id (yi-sandhi, third-third...)"),
+  syllables: z.array(z.string()).describe("The syllables it's about, as hanzi (pinyin when they don't pair up)"),
+  text: z.string(),
+});
+
+// What the LLM writes: the prose around the pronunciation, which pronunciation.ts computes.
+const ReadingsProse = z.object({
   alternatives: z.array(z.object({ pinyin: z.string(), context: z.string() })).describe("Other readings and when they apply"),
   taiwan: z.string().nullable().describe("Taiwan standard reading if it differs, else null"),
   erhua: z.string().nullable(),
   tips: z.string().describe("Pronunciation tips for an English speaker"),
+});
+
+// The response: the computed syllables and tone changes, then the prose.
+const Readings = z.object({
+  syllables: z.array(ReadingSyllable),
+  tone_sandhi: z.array(ToneChange).describe("Tone changes that apply when speaking (一, 不, third tones); empty if none"),
+  ...ReadingsProse.shape,
 });
 
 const Lookalikes = z.object({
@@ -236,7 +248,8 @@ const Comparisons = z.object({
 });
 
 interface SectionDef {
-  schema: z.ZodType;
+  schema: z.ZodType; // what the LLM fills
+  response?: z.ZodType; // what the endpoint answers, when the server adds computed fields
   instruction: string;
 }
 
@@ -248,14 +261,14 @@ export const SECTIONS = {
     related: { schema: Related, instruction: "Group related words: words sharing its characters, same topic, compounds/derived words." },
     hanzi: { schema: Hanzi, instruction: "Break down each character of the word." },
     usage: { schema: Usage, instruction: "Explain grammatical usage patterns and common learner mistakes." },
-    readings: { schema: Readings, instruction: "Detail the pronunciation syllable by syllable, including sandhi and alternative readings." },
+    readings: { schema: ReadingsProse, response: Readings, instruction: "Explain the pronunciation: alternative readings, the Taiwan reading, erhua and tips." },
   },
   hanzi: {
     words: { schema: Related, instruction: "Group common words containing this character, by reading/meaning." },
     examples: { schema: Examples, instruction: "Give 6 example sentences using common words with this character." },
     lookalikes: { schema: Lookalikes, instruction: "List visually similar characters (形近字) and how to tell them apart." },
     homophones: { schema: Homophones, instruction: "List common characters with the same pinyin (ignore tone differences only if few)." },
-    readings: { schema: Readings, instruction: "Detail the pronunciation of each reading of this character." },
+    readings: { schema: ReadingsProse, response: Readings, instruction: "Explain the pronunciation of each reading of this character: when each applies, the Taiwan reading, erhua and tips." },
   },
   zh_text: {
     grammar: { schema: GrammarDetail, instruction: "Explain every grammar structure in the text in depth." },
@@ -280,7 +293,10 @@ export const SECTIONS = {
 // ---------- API types ------------------------------------------------------
 
 export type Bases = { [K in Kind]: z.infer<(typeof BASES)[K]> };
-export type Sections = { [K in Kind]: { [S in keyof (typeof SECTIONS)[K]]: z.infer<(typeof SECTIONS)[K][S] extends { schema: infer Z extends z.ZodType } ? Z : never> } };
+type SectionSchema<D> = D extends { response: infer Z extends z.ZodType } ? Z : D extends { schema: infer Z extends z.ZodType } ? Z : never;
+export type Sections = { [K in Kind]: { [S in keyof (typeof SECTIONS)[K]]: z.infer<SectionSchema<(typeof SECTIONS)[K][S]>> } };
+export type ReadingSyllable = z.infer<typeof ReadingSyllable>;
+export type ToneChange = z.infer<typeof ToneChange>;
 export type SectionName<K extends Kind> = keyof Sections[K] & string;
 
 export interface DictEntry {

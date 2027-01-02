@@ -11,6 +11,7 @@ import { generate, MODEL } from "./llm.ts";
 import { speech, ttsEnabled } from "./tts.ts";
 import { isAllHan, isHan, segment, tokenize, wordLocal } from "./nlp.ts";
 import { basePrompt, classifyPrompt, sectionPrompt } from "./prompts.ts";
+import { pronunciation, pronunciationFacts } from "./pronunciation.ts";
 import { BASES, Classification, KINDS, SECTIONS, type Bases, type Entry, type Kind, type Local, type ScriptRow } from "./schemas.ts";
 
 // Bump to invalidate cached LLM output after changing prompts. Schema changes are picked up
@@ -108,12 +109,14 @@ app.post("/api/section", async (req, res) => {
   const def = defs[section];
   if (!def) throw new AppError("bad_request", { detail: `Unknown section ${kind}/${section}.` });
   const entry = await getEntry(kind, query);
+  // Readings: the syllables and tone changes are computed; the LLM writes only the prose, told the facts.
+  const computed = section === "readings" ? pronunciation(query) : null;
   const data = await cached(
     `${CACHE_VERSION}|section|${kind}|${section}|${schemaTag(def.schema)}|${query}`,
-    () => generate(def.schema, sectionPrompt(kind, query, def.instruction, entry.base)),
+    () => generate(def.schema, sectionPrompt(kind, query, def.instruction, entry.base, computed && pronunciationFacts(computed))),
     Boolean(refresh),
   );
-  res.json(data);
+  res.json(computed ? { ...computed, ...(data as object) } : data);
 });
 
 // Bookmarks: each change answers with the whole list, so the client can resync from it.

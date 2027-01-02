@@ -206,7 +206,14 @@ export function ReadingsView({ data }: { data: W["readings"] }) {
           </tbody>
         </table>
       </div>
-      {data.tone_sandhi && <Para><b>{t("views.toneSandhi")}</b> <T>{data.tone_sandhi}</T></Para>}
+      {data.tone_sandhi.length > 0 && (
+        <>
+          <SubHead>{t("views.toneSandhi")}</SubHead>
+          <ul className="list-disc pl-5.5 marker:text-accent">
+            {data.tone_sandhi.map((c, i) => <li key={i}><b><T>{c.syllables.join(" ")}</T></b>: <T>{c.text}</T></li>)}
+          </ul>
+        </>
+      )}
       {data.alternatives.length > 0 && (
         <>
           <SubHead>{t("views.otherReadings")}</SubHead>

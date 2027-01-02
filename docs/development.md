@@ -3,18 +3,24 @@
 ## Setup
 
 ```sh
-npm run setup                  # install deps + download CC-CEDICT and KANJIDIC2 into server/data/
+npm run setup                  # fetch the bopomofo submodule, install deps, download CC-CEDICT and KANJIDIC2 into server/data/
 export DEEPSEEK_API_KEY=...    # or ZH_API_KEY for another OpenAI-compatible provider
 npm run dev                    # server on :8787, web on http://localhost:5173
 ```
 
 The server uses `node:sqlite`, so it needs a Node version that has it without a flag (22.13 or newer). The server's environment variables are listed in [server.md](server.md#configuration).
 
+### The bopomofo submodule
+
+The [bopomofo](https://github.com/ChrisVilches/bopomofo) library is a git submodule at `server/vendor/bopomofo`, pinned to one commit, and `server/package.json` installs it as the `bopomofo` package (`file:vendor/bopomofo`, a symlink in `node_modules`). Clone with `git clone --recurse-submodules`, or run `git submodule update --init` (part of `npm run setup`) in an existing clone; after a `git pull` that moves the pin, run `git submodule update` again.
+
+To update it: `git -C server/vendor/bopomofo fetch && git -C server/vendor/bopomofo checkout <commit>`, run `npm test`, and commit the new pointer (`git add server/vendor/bopomofo`). A fix to a note or a rule belongs in the library itself; push it there first.
+
 ## Scripts
 
 | command | what it does |
 |---|---|
-| `npm run setup` | `npm install` and `npm run fetch-data -w server` |
+| `npm run setup` | `git submodule update --init`, `npm install` and `npm run fetch-data -w server` |
 | `npm run dev` | server (`tsx watch`) and web (Vite) together |
 | `npm test` | the server's tests (`tsx --test src/*.test.ts`) |
 | `npm run typecheck -w web` | the web's types, translation keys and locale completeness |
@@ -36,7 +42,7 @@ The server uses `node:sqlite`, so it needs a Node version that has it without a 
 ## Recipes
 
 ### Adding a section
-1. Add a schema and an instruction to `SECTIONS[kind]` in `server/src/schemas.ts`.
+1. Add a schema and an instruction to `SECTIONS[kind]` in `server/src/schemas.ts`. Fields the server can compute don't belong in the LLM's schema: give the def a `response` schema with them and merge them in `/api/section`, as *readings* does.
 2. Add a renderer in `web/src/entries/sectionViews.tsx` and a `<Section>` line in that kind's view in `web/src/entries/entries.tsx`, with `name` equal to the key in `SECTIONS`.
 3. Add its label under `sections.<kind>` in every `web/src/locales/*.json`.
 4. Add it to the table in [features.md](features.md#entries-and-sections).

@@ -31,7 +31,7 @@ All bodies are JSON. Every error is a problem (below).
 | method and path | request | response | notes |
 |---|---|---|---|
 | `POST /api/query` | `{ q: string, kind?: Kind, refresh?: boolean }` | `Entry` = `{ kind, query, local, base }` | `kind` skips classification. `query` in the answer may differ from `q` (the LLM cleans it up); the web then replaces the URL. `refresh` regenerates the base struct. Errors: `empty_query`, `query_too_long {max}`, `llm_*`. Client: `fetchEntry`. |
-| `POST /api/section` | `{ kind: Kind, query: string, section: string, refresh?: boolean }` | `Sections[kind][section]` | `query` is the entry's resolved query. An unknown kind or section is `bad_request`. Client: `fetchSection`, used by `<Section>`. |
+| `POST /api/section` | `{ kind: Kind, query: string, section: string, refresh?: boolean }` | `Sections[kind][section]` | `query` is the entry's resolved query. An unknown kind or section is `bad_request`. The *readings* section's `syllables` and `tone_sandhi` (`{ id, syllables, text }[]`, the library's note id, the syllables it's about and its text) are computed by the server, the rest by the LLM. Client: `fetchSection`, used by `<Section>`. |
 | `GET /api/bookmarks` | — | `Bookmark[]`, newest first | `Bookmark = { query, kind }`. Client: `fetchBookmarks`, via `web/src/bookmarks.ts`. |
 | `POST /api/bookmarks` | `Bookmark` | the whole list | Adding one that exists keeps its position. |
 | `DELETE /api/bookmarks` | `Bookmark` | the whole list | |

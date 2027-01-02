@@ -14,8 +14,8 @@
 | file | role |
 |---|---|
 | `src/index.ts` | Routes, input limits (`MAX_QUERY` 2000, `MAX_TTS_TEXT` 500), `CACHE_VERSION`, classification (`classify`), local data (`computeLocal`), entry assembly (`getEntry`, `scriptRows`), the error middleware. |
-| `src/schemas.ts` | `KINDS`; the zod schemas: `Classification`, one base struct per kind in `BASES`, and the sections per kind in `SECTIONS` (schema + instruction); the API types (`Entry`, `Local`, `Token`, `ScriptRow`…). The web imports its types. |
-| `src/prompts.ts` | `KIND_DESCRIPTIONS`, `classifyPrompt`, `basePrompt` (per-kind instruction, the query, and the local data as context), `sectionPrompt` (the section's instruction with the base entry for consistency). |
+| `src/schemas.ts` | `KINDS`; the zod schemas: `Classification`, one base struct per kind in `BASES`, and the sections per kind in `SECTIONS` (the schema the LLM fills, an instruction, and a `response` schema when the server adds computed fields to the answer); the API types (`Entry`, `Local`, `Token`, `ScriptRow`…). The web imports its types. |
+| `src/prompts.ts` | `KIND_DESCRIPTIONS`, `classifyPrompt`, `basePrompt` (per-kind instruction, the query, and the local data as context), `sectionPrompt` (the section's instruction with the base entry for consistency, plus computed facts when there are some). |
 | `src/llm.ts` | The OpenAI SDK client, `MODEL`, the system prompt (`SYSTEM`, which describes the learner), `generate(schema, prompt)`, and `llmError`, which maps SDK failures to error codes. |
 | `src/cache.ts` | `cached(key, compute, refresh)`: SQLite-backed memoization of LLM results, sharing in-flight promises. `clearCache(query?)`. |
 | `src/bookmarks.ts` | `listBookmarks`, `addBookmark`, `removeBookmark` on `data/bookmarks.sqlite`. Primary key `(query, kind)`. |
@@ -25,6 +25,9 @@
 | `src/readings.ts` | `readWords(text, words)`: pinyin for running text, with fixes on top of pinyin-pro. **Shared with the web**, so browser-safe only. See [features.md](features.md#reading-help). |
 | `src/readingOverrides.ts` | Phrases pinyin-pro misreads, with their pinyin, loaded with `customPinyin`. Shared with the web. |
 | `src/readings.cases.ts` | Phrases whose reading is easy to get wrong, with expected pinyin, for `readings.test.ts`. |
+| `src/pronunciation.ts` | The computed part of the *readings* section: `pronunciation(word)` parses each CC-CEDICT citation reading (`pinyinNumbered`) with the bopomofo library into the syllable rows and the tone changes; `pronunciationFacts` words them for the prompt. See [features.md](features.md#the-readings-section). |
+| `src/bopomofo.d.ts` | Types for the parts of the bopomofo library zh uses. |
+| `vendor/bopomofo/` | The [bopomofo](https://github.com/ChrisVilches/bopomofo) library, a git submodule pinned to one commit, installed as the `bopomofo` package (`file:vendor/bopomofo`). Its API is in its `docs/api.md`. |
 | `src/tts.ts` | Soniox text-to-speech: `ttsEnabled`, `speech(text)`. Converts to simplified, ends the text with punctuation, adds the style tag, caches MP3s on disk. |
 | `src/errors.ts` | `ErrorParams`, `STATUS`, `AppError`, `Problem`, `toProblem`. Imports nothing (the web imports its types). See [conventions.md](conventions.md#api-errors). |
 | `scripts/fetch-data.sh` | Downloads CC-CEDICT and KANJIDIC2 into `data/`. |
@@ -41,6 +44,7 @@
 - **Schemas are the prompt.** `.describe()` texts on zod fields are what the LLM reads about each field, so they're part of the prompt. Content the LLM writes (glosses, explanations, register…) is English and Chinese whatever the interface language is.
 - **Cache keys** are `CACHE_VERSION|classify|<q>`, `CACHE_VERSION|base|<kind>|<schema tag>|<query>` and `CACHE_VERSION|section|<kind>|<section>|<schema tag>|<query>`. The schema tag is a hash of the schema's JSON Schema, so changing a schema regenerates its entries by itself. Bump `CACHE_VERSION` after changing a prompt or the system prompt. Every key ends in `|<query>`, which is how `clearCache(query)` finds one query's entries.
 - **Sections** rebuild the base entry through `getEntry` (a cache hit in practice) and pass it to `sectionPrompt`, so a section agrees with the entry it extends.
+- **Computed sections.** For `readings` (word and hanzi), `/api/section` computes the syllables and tone changes with `pronunciation()`, gives them to the LLM as authoritative context (`pronunciationFacts`), asks it only for the prose (`ReadingsProse`: alternatives, Taiwan, erhua, tips) and answers with both merged (`Readings`). Only the prose is cached; the computed part is rebuilt on every request.
 
 ## Entry kinds
 
@@ -80,6 +84,7 @@ Changing the voice, speed or style changes the TTS cache key, so new clips are m
 `npm test` runs `tsx --test src/*.test.ts`:
 - `cedict.test.ts`: traditional → simplified conversion (`toSimplified`); skipped without `data/cedict.txt`.
 - `errors.test.ts`: `toProblem` and the mapping of provider failures to codes.
+- `pronunciation.test.ts`: the computed tone changes (一天, 第一, 不是, 你好…) and syllable rows; the CC-CEDICT ones are skipped without `data/cedict.txt`.
 - `readings.test.ts`: every case in `readings.cases.ts` with both segmenters (jieba, as the server uses, and `Intl.Segmenter`, as the web does). Cases with a `known` note are reported as TODOs without failing.
 
 Run `npm run setup` first so the dictionary tests don't skip.

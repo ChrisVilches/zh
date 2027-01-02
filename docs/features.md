@@ -45,6 +45,15 @@ All Chinese on the page, including LLM output, goes through `<T>` (`web/src/comp
 
 Headwords use the LLM's or the dictionary's reading, not this pipeline.
 
+## The readings section
+
+The *readings* section of `word` and `hanzi` entries has a table of syllables (character, pinyin, tone, initial, final, Zhuyin) and a list of tone changes, then prose.
+
+- **Computed, not written by the LLM:** the table and the tone changes come from the [bopomofo](https://github.com/ChrisVilches/bopomofo) library (`server/src/pronunciation.ts`, the library is the git submodule `server/vendor/bopomofo`). Each CC-CEDICT reading of the query, as written in the dictionary with tone numbers (`yi1 tian1`), is parsed with the characters (so the 一 and 不 notes apply only to 一 and 不, not 衣 or 布) and the mainland notes. A word with several readings (了 *le*, *liǎo*, *liào*) gets rows for each, and a tone change found in any of them. A word CC-CEDICT lacks uses pinyin-pro's reading without its 一/不 changes.
+- **Tone changes** are the library's notes marked as a tone change (`sandhi`) that apply here: a third tone before another (你好), 一 and 不 from the next syllable, runs of third tones, a third tone before a neutral one. Each names the syllables it's about. The half third (好吃) isn't one, since almost every third tone is said that way before another syllable.
+- **Readings are never rewritten:** 一天 stays *yī tiān* in the table, and its note says it's said *yì*. Some changes can't be decided from the pinyin (which third tones change in a run of three or more, a third tone before a neutral one such as 小姐, 一 in dates such as 一月), so those notes give both possibilities.
+- **The LLM writes the rest** (other readings and when they apply, the Taiwan reading, erhua, tips), and is given the computed syllables and tone changes as authoritative, so the tips don't contradict them.
+
 ## The ShangHover extension
 
 The word tooltip and the selection bar are fallbacks for [ShangHover](https://github.com/ChrisVilches/ShangHover) ([Chrome Web Store](https://chromewebstore.google.com/detail/shanghover-%E2%80%93-chinese-hove/ifajdeeadlmcjcobbhibghdnjpocjone)), a sibling browser extension that shows full dictionary entries when hovering Chinese on any site.
